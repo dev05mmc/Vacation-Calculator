@@ -1,251 +1,37 @@
-<!DOCTYPE html>
-<html lang="en">
+﻿<!DOCTYPE html>
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Vacation &amp; Work Days Until Retirement</title>
-<style>
-:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#000;--panel:#0c0c0e;--field:#050506;--line:#222228;--text:#f2f2f3;--muted:#8a8a93;
---work:#4c6ef5;--workbg:#141b3a;--vac:#2dd4a7;--vacbg:#0d3b30;--ret:#f5b942}
-*,*:before,*:after{box-sizing:inherit}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
-main{max-width:960px;margin:0 auto;padding:36px 18px 64px}
-header{text-align:center;margin-bottom:26px}
-h1{font-size:1.75rem;margin:0 0 6px;font-weight:650;letter-spacing:-.01em}
-header p{color:var(--muted);margin:0}
-h2{font-size:1.05rem;margin:0 0 14px;font-weight:600}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
-.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
-.form>div,.two>.panel,.stat,.month{min-width:0}
-label{display:block;font-size:.88rem;font-weight:500;margin-bottom:6px}
-.hint{display:block;color:var(--muted);font-size:.78rem;margin-top:5px}
-input,select{width:100%;min-width:0;height:46px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--text);font:inherit}
-input:focus,select:focus{outline:2px solid var(--work);outline-offset:1px}
-button{width:100%;height:50px;margin-top:22px;border:0;border-radius:12px;background:var(--text);color:#000;font:inherit;font-weight:650;font-size:1.05rem;cursor:pointer}
-button:hover{background:#fff}
-button:focus-visible{outline:2px solid var(--work);outline-offset:2px}
-.err{color:var(--ret);text-align:center;margin:12px 0 0;min-height:1.4em}
-#out[hidden]{display:none}
-.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
-.stat{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:16px 10px;text-align:center}
-.stat b{display:block;font-size:2rem;line-height:1.1;font-weight:650}
-.stat span{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}
-.stat.w b{color:#8aa0ff}.stat.v b{color:var(--vac)}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.two .panel{margin-bottom:18px}
-.next{display:flex;gap:12px;align-items:flex-start}
-.dot{width:12px;height:12px;border-radius:50%;background:var(--vac);flex:none;margin-top:7px}
-.dot.w{background:var(--work)}
-.pr-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;color:var(--muted);font-size:.85rem}
-.pr-top b{font-size:1.8rem;color:var(--text);font-weight:650}
-.bar{height:16px;background:var(--field);border:1px solid var(--line);border-radius:999px;overflow:hidden}
-.fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--work),var(--vac));transition:width 1s ease}
-.pr-bot{display:flex;justify-content:space-between;margin-top:10px;color:var(--muted);font-size:.85rem}
-.cd{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--field);text-align:center}
-.cd b{display:block;font-size:1.9rem;line-height:1.2;font-weight:650;color:var(--vac)}
-.cd span{display:block;color:var(--muted);font-size:.85rem}
-.tag{color:var(--vac)}
-table{width:100%;border-collapse:collapse;font-size:.9rem}
-th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
-th{color:var(--muted);font-weight:500}
-tr:last-child td{border-bottom:0}
-.num{text-align:right}
-.scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
-tr.sel td{background:#101428}
-.legend{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;color:var(--muted);font-size:.85rem;margin-bottom:16px}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.months{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.month{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:14px}
-.month h3{margin:0 0 10px;font-size:.92rem;font-weight:600;text-align:center}
-.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
-.grid .h{font-size:.7rem;color:var(--muted);padding-bottom:3px}
-.d{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:.78rem}
-.d.w{background:var(--workbg)}
-.d.v{background:var(--vacbg);color:#9ff0d8;font-weight:600}
-.d.x{opacity:.25}
-.d.t{outline:2px solid #fff;outline-offset:-1px;font-weight:700}
-.d.r{background:var(--ret);color:#1a1405;font-weight:700}
-.done{color:var(--vac);font-weight:700}
-.note{color:var(--muted);font-size:.8rem;margin:12px 0 0;text-align:center}
-@media(max-width:760px){
- .form,.two{grid-template-columns:1fr}
- .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats .stat:last-child{grid-column:span 2}
- .months{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:480px){
- main{padding:24px 12px 40px}
- h1{font-size:clamp(1.35rem,6vw,1.75rem)}
- .panel{padding:16px}
- .stats{gap:8px}
- .stat{padding:14px 8px}
- .stat b{font-size:clamp(1.5rem,8vw,2rem)}
- .months{grid-template-columns:minmax(0,1fr);gap:10px}
- .month{padding:12px}
- .pr-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
- .pr-top b{grid-column:1/-1;grid-row:1;font-size:1.55rem}
- .pr-top span:first-child{grid-column:1;grid-row:2}
- .pr-top span:last-child{grid-column:2;grid-row:2;text-align:right}
- .pr-bot{flex-wrap:wrap;gap:6px 12px}
- .cd b{font-size:clamp(1.45rem,7vw,1.9rem)}
- th,td{padding:9px 7px}
-}
-@media(max-width:360px){
- main{padding-left:10px;padding-right:10px}
- .panel{padding:14px;border-radius:12px}
- .stats{gap:7px}
- .stat span{font-size:.75rem}
- .pr-top{font-size:.78rem}
- .pr-top span{overflow-wrap:anywhere}
- .legend{gap:8px;font-size:.78rem}
- .grid{gap:2px}
- .d{font-size:.72rem;border-radius:4px}
-}
-</style>
+<title>Military Service and Vacation Planner</title>
+<link rel="stylesheet" href="planner.css">
 </head>
 <body>
 <main>
 <header>
- <h1 id="title">Vacation &amp; work days planner</h1>
- <p>Enter your details and press Calculate to see your time until retirement.</p>
+ <div class="theme-row">
+  <label class="sr-only" for="languageToggle" data-i18n="language">Language</label>
+  <select id="languageToggle" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option></select>
+  <button id="themeToggle" type="button" aria-label="Switch to light theme">Light theme</button>
+ </div>
+ <h1 id="title">Military service &amp; vacation planner</h1>
+ <p data-i18n="intro">Update your details to see your schedule recalculate automatically.</p>
 </header>
 
 <section class="panel">
  <div class="form">
-  <div><label for="name">Your name</label><input id="name" placeholder="Optional" autocomplete="name"></div>
-  <div><label for="pat">Work and vacation batch</label>
-   <select id="pat"><option value="21-7">21 days work + 7 days vacation</option><option value="14-7">14 days work + 7 days vacation</option><option value="7-7">7 days work + 7 days vacation</option><option value="13-8">13 days work + 8 days vacation</option></select></div>
-  <div><label for="sdate">Work start date</label><input type="date" id="sdate" value="2026-04-21"><span class="hint">The day you started working.</span></div>
-  <div><label for="rdate">Retirement date</label><input type="date" id="rdate" value="2027-06-01"><span class="hint">Counted as your last day.</span></div>
-  <div style="grid-column:1/-1"><label for="adate">Day I came back from my last vacation</label><input type="date" id="adate"><span class="hint">This is your first work day after the vacation.</span></div>
+  <div><label for="name" data-i18n="name">Your name</label><input id="name" placeholder="Optional" data-i18n-placeholder="optional" autocomplete="name"></div>
+  <div><label for="pat" data-i18n="cycle">Service and vacation cycle</label>
+   <select id="pat"><option value="21-7" data-i18n="cycle217">21 days service + 7 days vacation</option><option value="14-7" data-i18n="cycle147">14 days service + 7 days vacation</option><option value="7-7" data-i18n="cycle77">7 days service + 7 days vacation</option><option value="13-8" data-i18n="cycle138">13 days service + 8 days vacation</option></select></div>
+  <div><label for="sdate" data-i18n="serviceStart">Military service start date</label><input type="date" id="sdate" value="2026-04-21"><span class="hint" data-i18n="serviceStartHint">The first day of your military service.</span></div>
+  <div><label for="rdate" data-i18n="serviceEnd">Military service end date</label><input type="date" id="rdate" value="2027-06-01"><span class="hint" data-i18n="serviceEndHint">Counted as your last day of service.</span></div>
+  <div style="grid-column:1/-1"><label for="adate" data-i18n="returnDate">Date you returned from your last vacation</label><input type="date" id="adate"><span class="hint" data-i18n="returnHint">This is your first service day after vacation.</span></div>
  </div>
- <button id="go" type="button">Calculate</button>
  <p class="err" id="err" role="alert"></p>
 </section>
 
-<div id="out" hidden></div>
+<div id="out" hidden aria-live="polite"></div>
 </main>
-<script>
-const D=864e5,$=id=>document.getElementById(id);
-const now=new Date();
-const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
-const parse=s=>{const[a,b,c]=s.split('-').map(Number);return Date.UTC(a,b-1,c)};
-const iso=t=>new Date(t).toISOString().slice(0,10);
-const fmt=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-const fs=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
-const KEY='vac-planner-v2';
-
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)for(const k in s)if($(k)&&s[k])$(k).value=s[k]}catch(e){}
-if(!$('adate').value)$('adate').value=iso(today);
-if(!$('pat').value)$('pat').selectedIndex=0;
-
-const FEB_START=Date.UTC(2027,1,1),FEB_END=Date.UTC(2027,2,1);
-const mk=(N,V,anchor)=>{const P=N+V,v0=anchor+N*D,vs=v0+((2-new Date(v0).getUTCDay()+7)%7)*D;return t=>(((Math.round((t-vs)/D))%P)+P)%P<V};
-const schedule=(N,V,anchor)=>{const normal=mk(N,V,anchor);return t=>t>=FEB_START&&t<FEB_END?Math.floor((t-FEB_START)/D)%14>=7:normal(t)};
-function count(isVac,ret){let w=0,v=0;for(let t=today;t<=ret;t+=D)isVac(t)?v++:w++;return{w,v}}
-
-function calc(){
-  const err=m=>{$('err').textContent=m;if(m)$('out').hidden=true};
-  if(!$('sdate').value||!$('adate').value||!$('rdate').value)return err('Please fill in all the dates.');
-  const [N,V]=$('pat').value.split('-').map(Number),anchor=parse($('adate').value),ret=parse($('rdate').value);
-  const start=parse($('sdate').value);
-  if(start>=ret)return err('Your work start date must be before your retirement date.');
-  if(ret<today)return err('Your retirement date is in the past. Choose a date after today.');
-  err('');
-  try{localStorage.setItem(KEY,JSON.stringify({name:$('name').value,pat:$('pat').value,sdate:$('sdate').value,adate:$('adate').value,rdate:$('rdate').value}))}catch(e){}
-  const nm=$('name').value.trim();
-  $('title').textContent=nm?nm+'’s vacation & work days':'Vacation & work days planner';
-
-  const isVac=schedule(N,V,anchor);
-  const days=Math.round((ret-today)/D)+1,weeks=Math.floor(days/7),rem=days%7;
-  const c=count(isVac,ret);
-  const total=Math.round((ret-start)/D)+1,done=Math.max(0,Math.min(total,Math.round((today-start)/D))),left=total-done,pct=Math.round(done/total*1000)/10;
-  const e1=new Date(today),e2=new Date(ret+D);
-  let mo=(e2.getUTCFullYear()-e1.getUTCFullYear())*12+e2.getUTCMonth()-e1.getUTCMonth();
-  if(e2.getUTCDate()<e1.getUTCDate())mo--;
-  const mday=Math.round((ret+D-Date.UTC(e1.getUTCFullYear(),e1.getUTCMonth()+mo,e1.getUTCDate()))/D);
-
-  const onVacation=isVac(today);
-  let status='',cdT,cdL;
-  if(onVacation){let e=today;while(e<ret&&isVac(e+D))e+=D;cdT=e+D;cdL=e>=ret?'until retirement':'until you’re back at work';
-    status=`<span class="dot"></span><div><b>You’re on vacation now</b><br><span class="tag">${fmt(today)} to ${fmt(e)}</span><br>${e>=ret?'Back to work: after retirement':'Back to work on '+fmt(e+D)}</div>`}
-  else{let s=today;while(s<=ret&&!isVac(s))s+=D;
-    cdT=s>ret?ret+D:s;cdL=s>ret?'until retirement':'until your vacation starts';
-    if(s>ret)status=`<span class="dot w"></span><div><b>No more vacation before retirement</b></div>`;
-    else{let e=s;while(e<ret&&isVac(e+D))e+=D;
-      status=`<span class="dot w"></span><div><b>Working now. Next vacation in ${Math.round((s-today)/D)} days</b><br><span class="tag">${fmt(s)} to ${fmt(e)}</span><br>${Math.round((e-s)/D)+1} vacation days</div>`}}
-
-  const mm={};
-  const periodStart=Math.min(start,today);
-  for(let x=periodStart;x<=ret;x+=D){
-    const d=new Date(x),k=d.getUTCFullYear()*12+d.getUTCMonth();
-    const m=mm[k]||(mm[k]={y:d.getUTCFullYear(),m:d.getUTCMonth(),w:0,v:0,r:[]});
-    if(x>=start){
-      if(isVac(x)){m.v++;const l=m.r[m.r.length-1];(l&&l[1]===x-D)?l[1]=x:m.r.push([x,x])}else m.w++;
-    }
-  }
-  const keys=Object.keys(mm).map(Number).sort((a,b)=>a-b);
-  const rows=keys.map(k=>{const m=mm[k];
-    const n=new Date(Date.UTC(m.y,m.m,1)).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
-    const ended=Date.UTC(m.y,m.m+1,0)<today;
-    const rg=m.r.length?m.r.map(r=>r[0]===r[1]?fs(r[0]):fs(r[0])+' to '+fs(r[1])).join(', '):'None';
-    return `<tr><td>${n}${ended?' <span class="done" aria-label="Month completed">✓</span>':''}</td><td class="tag">${rg}</td><td class="num">${m.v}</td><td class="num">${m.w}</td></tr>`}).join('');
-
-  const cmp=[[21,7],[14,7],[7,7],[13,8]].map(([n,v])=>{const r=count(schedule(n,v,anchor),ret);
-    return `<tr class="${n===N&&v===V?'sel':''}"><td>${n} + ${v}</td><td class="num">${r.w}</td><td class="num">${r.v}</td><td class="num">${Math.round(r.v/(r.w+r.v)*100)}%</td></tr>`}).join('');
-
-  const wd=['S','M','T','W','T','F','S'];
-  const cal=keys.map(k=>{const m=mm[k];
-    const first=Date.UTC(m.y,m.m,1),dim=new Date(Date.UTC(m.y,m.m+1,0)).getUTCDate(),off=new Date(first).getUTCDay();
-    let h=wd.map(x=>`<div class="h">${x}</div>`).join('')+'<div></div>'.repeat(off);
-    for(let i=1;i<=dim;i++){const x=Date.UTC(m.y,m.m,i);
-      let cl='d '+(isVac(x)?'v':'w');
-      if(x<start||x<today||x>ret)cl+=' x';if(x===today)cl+=' t';if(x===ret)cl='d r';
-      h+=`<div class="${cl}">${i}</div>`}
-    const n=new Date(first).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
-    const ended=Date.UTC(m.y,m.m+1,0)<today;
-    return `<div class="month"><h3>${n}${ended?' <span class="done" aria-label="Month completed">✓</span>':''}</h3><div class="grid">${h}</div></div>`}).join('');
-
-  $('out').innerHTML=`
-  <section class="panel"><h2>Work progress</h2>
-   <div class="pr-top"><span>${fmt(start)}</span><b>${pct}% completed</b><span>${fmt(ret)}</span></div>
-   <div class="bar"><div class="fill" id="fill" style="width:0"></div></div>
-   <div class="pr-bot"><span>${done} days done</span><span>${left} days remaining</span></div>
-   ${today<start?'<p class="note">Your work period has not started yet.</p>':''}</section>
-  <section class="panel"><h2>Time left until ${fmt(ret)}</h2>
-   <div class="stats">
-    <div class="stat"><b>${days}</b><span>days left</span></div>
-    <div class="stat"><b>${weeks}</b><span>weeks left${rem?` (+${rem} days)`:''}</span></div>
-    <div class="stat"><b>${mo}</b><span>months left${mday?` (+${mday} days)`:''}</span></div>
-    <div class="stat w"><b>${c.w}</b><span>work days left</span></div>
-    <div class="stat v"><b>${c.v}</b><span>vacation days left</span></div>
-   </div>
-   <p class="note">Counted from today (${fmt(today)}) to your retirement date, both included. Outside February 2027, vacation starts follow Tuesday alignment. In February 2027, the schedule is 7 work days followed by 7 vacation days, starting February 1.</p></section>
-  <div class="two">
-   <section class="panel"><h2>Right now</h2><div class="next">${status}</div>
-    <div class="cd"><b id="cdh"></b><span id="cdl"></span><span id="cdd"></span></div></section>
-   <section class="panel"><h2>Batch comparison</h2><div class="scroll"><table>
-    <tr><th>Batch</th><th class="num">Work</th><th class="num">Vacation</th><th class="num">Off</th></tr>${cmp}</table></div>
-    <p class="note">Your batch is highlighted.</p></section>
-  </div>
-  <section class="panel"><h2>Vacation days every month</h2><div class="scroll"><table>
-   <tr><th>Month</th><th>Vacation dates</th><th class="num">Vacation days</th><th class="num">Work days</th></tr>${rows}</table></div></section>
-  <section class="panel"><h2>Calendar</h2>
-   <div class="legend"><span><i style="background:var(--workbg)"></i>Work</span><span><i style="background:var(--vacbg)"></i>Vacation</span><span><i style="background:var(--ret)"></i>Retirement</span><span><i style="outline:2px solid #fff;outline-offset:-2px"></i>Today</span></div>
-   <div class="months">${cal}</div></section>`;
-  $('out').hidden=false;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{$('fill').style.width=pct+'%'}));
-  clearInterval(window.cdTimer);
-  const tg=new Date(new Date(cdT).getUTCFullYear(),new Date(cdT).getUTCMonth(),new Date(cdT).getUTCDate());
-  const tick=()=>{const ms=Math.max(0,tg-new Date()),h=Math.floor(ms/36e5),dd=Math.floor(h/24),mi=Math.floor(ms/6e4)%60,se=Math.floor(ms/1e3)%60;
-    $('cdh').textContent=h.toLocaleString('en-US')+' hours';$('cdl').textContent=cdL;
-    $('cdd').textContent=`${dd} days, ${h%24} hours, ${mi} minutes, ${se} seconds`};
-  tick();window.cdTimer=setInterval(tick,1000);
-  $('out').scrollIntoView({behavior:'smooth',block:'start'});
-}
-$('go').addEventListener('click',calc);
-['name','pat','adate','rdate'].forEach(i=>$(i).addEventListener('keydown',e=>{if(e.key==='Enter')calc()}));
-</script>
+<script src="planner.js" defer></script>
 </body>
 </html>
