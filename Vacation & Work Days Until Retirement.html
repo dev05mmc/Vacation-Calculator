@@ -140,7 +140,9 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)for(const k in s)
 if(!$('adate').value)$('adate').value=iso(today);
 if(!$('pat').value)$('pat').selectedIndex=0;
 
+const FEB_START=Date.UTC(2027,1,1),FEB_END=Date.UTC(2027,2,1);
 const mk=(N,V,anchor)=>{const P=N+V,v0=anchor+N*D,vs=v0+((2-new Date(v0).getUTCDay()+7)%7)*D;return t=>(((Math.round((t-vs)/D))%P)+P)%P<V};
+const schedule=(N,V,anchor)=>{const normal=mk(N,V,anchor);return t=>t>=FEB_START&&t<FEB_END?Math.floor((t-FEB_START)/D)%14>=7:normal(t)};
 function count(isVac,ret){let w=0,v=0;for(let t=today;t<=ret;t+=D)isVac(t)?v++:w++;return{w,v}}
 
 function calc(){
@@ -155,7 +157,7 @@ function calc(){
   const nm=$('name').value.trim();
   $('title').textContent=nm?nm+'’s vacation & work days':'Vacation & work days planner';
 
-  const isVac=mk(N,V,anchor),shift=(2-new Date(anchor+N*D).getUTCDay()+7)%7;
+  const isVac=schedule(N,V,anchor);
   const days=Math.round((ret-today)/D)+1,weeks=Math.floor(days/7),rem=days%7;
   const c=count(isVac,ret);
   const total=Math.round((ret-start)/D)+1,done=Math.max(0,Math.min(total,Math.round((today-start)/D))),left=total-done,pct=Math.round(done/total*1000)/10;
@@ -190,7 +192,7 @@ function calc(){
     const rg=m.r.length?m.r.map(r=>r[0]===r[1]?fs(r[0]):fs(r[0])+' to '+fs(r[1])).join(', '):'None';
     return `<tr><td>${n}${ended?' <span class="done" aria-label="Month completed">✓</span>':''}</td><td class="tag">${rg}</td><td class="num">${m.v}</td><td class="num">${m.w}</td></tr>`}).join('');
 
-  const cmp=[[21,7],[14,7],[7,7],[13,8]].map(([n,v])=>{const r=count(mk(n,v,anchor),ret);
+  const cmp=[[21,7],[14,7],[7,7],[13,8]].map(([n,v])=>{const r=count(schedule(n,v,anchor),ret);
     return `<tr class="${n===N&&v===V?'sel':''}"><td>${n} + ${v}</td><td class="num">${r.w}</td><td class="num">${r.v}</td><td class="num">${Math.round(r.v/(r.w+r.v)*100)}%</td></tr>`}).join('');
 
   const wd=['S','M','T','W','T','F','S'];
@@ -219,7 +221,7 @@ function calc(){
     <div class="stat w"><b>${c.w}</b><span>work days left</span></div>
     <div class="stat v"><b>${c.v}</b><span>vacation days left</span></div>
    </div>
-   <p class="note">Counted from today (${fmt(today)}) to your retirement date, both included. Every vacation starts on a Tuesday.${shift?` Your next vacation was moved ${shift} day${shift>1?'s':''} later to land on a Tuesday.`:''}</p></section>
+   <p class="note">Counted from today (${fmt(today)}) to your retirement date, both included. Outside February 2027, vacation starts follow Tuesday alignment. In February 2027, the schedule is 7 work days followed by 7 vacation days, starting February 1.</p></section>
   <div class="two">
    <section class="panel"><h2>Right now</h2><div class="next">${status}</div>
     <div class="cd"><b id="cdh"></b><span id="cdl"></span><span id="cdd"></span></div></section>
