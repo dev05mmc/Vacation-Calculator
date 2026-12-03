@@ -49,8 +49,8 @@ button:focus-visible{outline:2px solid var(--work);outline-offset:2px}
 .dot.w{background:var(--work)}
 .pr-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;color:var(--muted);font-size:.85rem}
 .pr-top b{font-size:1.8rem;color:var(--text);font-weight:650}
-.bar{height:16px;background:var(--field);border:1px solid var(--line);border-radius:999px;overflow:hidden}
-.fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--work),var(--vac));transition:width 1s ease}
+.bar{height:16px;background:#e4d7b8;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.fill{height:100%;border-radius:999px;background-color:#d6c59e;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 14'%3E%3Crect width='180' height='14' fill='%23d6c59e'/%3E%3Cpath fill='%23b5a47b' d='M-8 2C-1 0 4 3 10 1c6-2 10 1 16 0l8 3c-5 3-8 5-15 3-6-2-10 2-17 1l-9-3zm48 8c5-3 10-1 14-4 5-3 10-1 15-2l7 3c-4 3-9 4-14 3-7-1-12 3-18 2l-5-2zm51-8c5-3 10-1 15-2 5-1 8 2 14 1l8 3c-5 3-10 4-15 2-6-2-11 2-17 1l-6-2zm55 8c5-2 8-5 14-4 6 1 9-2 15-2l7 4c-4 2-9 5-14 3-7-2-12 3-18 2l-5-2z'/%3E%3Cpath fill='%23746b4b' d='M17 7c5-3 10-2 14-5 4-2 9-1 13 1l-2 4c-5 1-7 4-12 5-6 1-9-1-15 1l-5-2zm56-6c6 1 9-2 14-1 4 1 7 3 12 3l-2 4c-6 0-9 4-14 4-6 0-9-2-15 0l-4-3zm52 7c5-2 8-5 13-5 5 0 8 2 13 1l4 4c-5 2-8 5-14 4-6-1-9 2-15 2l-5-3z'/%3E%3Cpath fill='%235b4030' d='M43 1c4 1 7 3 11 2 4-1 7-1 10 1l-2 3c-5 0-7 3-12 3-4 0-7-2-11 0l-3-3zm59 10c4-2 8-4 12-3 5 1 8-1 12-2l4 3c-4 2-7 4-12 4-5-1-8 2-13 1l-4-1zm63-9c4 1 7 2 11 1l5 2c-3 2-6 4-10 3-4 0-7 1-10 2l-4-3z'/%3E%3C/svg%3E");background-size:180px 14px;background-repeat:repeat;transition:width 1s ease}
 .pr-bot{display:flex;justify-content:space-between;margin-top:10px;color:var(--muted);font-size:.85rem}
 .cd{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--field);text-align:center}
 .cd b{display:block;font-size:1.9rem;line-height:1.2;font-weight:650;color:var(--vac)}
