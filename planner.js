@@ -188,7 +188,7 @@ function calc(){
   <section class="panel"><h2>${t('daysOffSchedule')}</h2><div class="scroll"><table>
    <tr><th>${t('starts')}</th><th>${t('ends')}</th><th class="num">${t('daysOff')}</th></tr>${daysOffRows||`<tr><td colspan="3">${t('noDaysOff')}</td></tr>`}</table></div></section>
   <section class="panel"><h2>${t('calendar')}</h2>
-   <div class="legend"><span><i style="background:var(--workbg)"></i>${t('service')}</span><span><i style="background:var(--vacbg)"></i>${t('daysOff')}</span><span><i style="background:var(--ret)"></i>${t('serviceEndLegend')}</span><span><i style="outline:2px solid #fff;outline-offset:-2px"></i>${t('today')}</span></div>
+   <div class="legend"><span><i style="background:var(--workbg)"></i>${t('service')}</span><span><i style="background:var(--vacbg)"></i>${t('daysOff')}</span><span><i style="background:var(--ret)"></i>${t('serviceEndLegend')}</span><span><i style="outline:2px solid var(--today-outline);outline-offset:-2px"></i>${t('today')}</span></div>
    <div class="months">${cal}</div></section>`;
   $('out').hidden=false;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{$('fill').style.width=pct+'%'}));
