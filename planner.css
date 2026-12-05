@@ -51,7 +51,17 @@ button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 .stat span{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}
 .stat.w b{color:var(--work)}.stat.v b{color:var(--vac)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.two .panel{margin-bottom:18px}
+.two .panel{display:flex;flex-direction:column;margin-bottom:18px}
+.two .panel>.cd{margin-top:auto}
+.service-details{margin:2px 0 16px}
+.service-milestones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.service-milestones>div{min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+.service-milestones span{display:block;color:var(--muted);font-size:.76rem}
+.service-milestones b{display:block;margin-top:3px;font-size:.88rem;line-height:1.35;overflow-wrap:anywhere}
+.service-mini-progress{height:8px;margin-top:12px;overflow:hidden;border:1px solid var(--line);border-radius:999px;background:var(--progress-track)}
+.service-mini-progress span{display:block;height:100%;border-radius:inherit;background-color:#d6c59e;background-image:var(--camo-pattern);background-size:180px 14px;background-repeat:repeat;transition:width 1s ease}
+.service-progress-meta{display:flex;justify-content:space-between;gap:8px;margin-top:6px;color:var(--muted);font-size:.78rem}
+.service-progress-meta b{color:var(--text);font-weight:600}
 .next{display:flex;gap:12px;align-items:flex-start}
 .dot{width:12px;height:12px;border-radius:50%;background:#22c55e;flex:none;margin-top:7px}
 .dot.w{background:#ef4444}

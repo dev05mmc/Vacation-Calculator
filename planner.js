@@ -22,7 +22,7 @@ const TEXT={
     scheduleNote:'Counted from today ({today}) to your service end date, both included. Outside February 2027, days off begin on Tuesdays. In February 2027, the cycle is 7 service days followed by 7 days off, starting February 1.',credit:'Powered by Deiaa Mohamed',
     offNow:'You are currently on your days off',untilService:'until your military service ends',untilBack:'until you return to service',backAfter:'Return to service after your service end date',backOn:'Return to service on {date}',
     nextDaysOff:'On military service now. Your next days off start in {days} days',noMoreDaysOff:'No more days off before your service ends',daysOffStart:'until your days off begin',daysOff:'days off',
-    rightNow:'Right now',cycleComparison:'Cycle comparison',cycleName:'Cycle',service:'Service',serviceDays:'Service days',off:'Days off share',highlighted:'Your cycle is highlighted.',
+    rightNow:'Right now',serviceEndCountdown:'Countdown to {date}',serviceBegan:'Service began',totalService:'Total service',cycleComparison:'Cycle comparison',cycleName:'Cycle',service:'Service',serviceDays:'Service days',off:'Days off share',highlighted:'Your cycle is highlighted.',
     daysOffSchedule:'Days-off schedule',starts:'Starts',ends:'Ends',noDaysOff:'No upcoming days off before service ends',calendar:'Calendar',today:'Today',serviceEndLegend:'Service end',serviceEndHere:'Military service ends here',completedDay:'Completed day',
     none:'None',hours:'hours',untilLabel:'until {event}',days:'days',minutes:'minutes',
     dows:['S','M','T','W','T','F','S']
@@ -39,7 +39,7 @@ const TEXT={
     scheduleNote:'الحساب من اليوم ({today}) إلى تاريخ انتهاء الخدمة، مع احتساب اليومين. خارج فبراير ٢٠٢٧ تبدأ أيام الراحة يوم الثلاثاء. في فبراير ٢٠٢٧ يتكوّن النظام من ٧ أيام خدمة ثم ٧ أيام راحة، بدءًا من ١ فبراير.',credit:'بدعم من Deiaa Mohamed',
     offNow:'أنت الآن في أيام الراحة',untilService:'حتى انتهاء خدمتك العسكرية',untilBack:'حتى عودتك إلى الخدمة',backAfter:'العودة إلى الخدمة بعد انتهاء خدمتك',backOn:'العودة إلى الخدمة في {date}',
     nextDaysOff:'أنت في الخدمة العسكرية الآن. تبدأ أيام الراحة القادمة بعد {days} يومًا',noMoreDaysOff:'لا توجد أيام راحة أخرى قبل انتهاء الخدمة',daysOffStart:'حتى بدء أيام الراحة',daysOff:'أيام راحة',
-    rightNow:'حالتك الآن',cycleComparison:'مقارنة الأنظمة',cycleName:'النظام',service:'الخدمة',serviceDays:'أيام الخدمة',off:'نسبة أيام الراحة',highlighted:'النظام الذي اخترته مميز.',
+    rightNow:'حالتك الآن',serviceEndCountdown:'العدّ التنازلي حتى {date}',serviceBegan:'بدأت الخدمة',totalService:'إجمالي مدة الخدمة',cycleComparison:'مقارنة الأنظمة',cycleName:'النظام',service:'الخدمة',serviceDays:'أيام الخدمة',off:'نسبة أيام الراحة',highlighted:'النظام الذي اخترته مميز.',
     daysOffSchedule:'جدول أيام الراحة',starts:'تبدأ',ends:'تنتهي',noDaysOff:'لا توجد أيام راحة قادمة قبل انتهاء الخدمة',calendar:'التقويم',today:'اليوم',serviceEndLegend:'انتهاء الخدمة',serviceEndHere:'هنا تنتهي الخدمة العسكرية',completedDay:'يوم مكتمل',
     none:'لا يوجد',hours:'ساعة',untilLabel:'حتى {event}',days:'يوم',minutes:'دقيقة',
     dows:['ح','ن','ث','ر','خ','ج','س']
@@ -186,10 +186,20 @@ function calc(){
   <div class="two">
    <section class="panel"><h2>${t('rightNow')}</h2><div class="next">${status}</div>
     <div class="cd"><b id="cdh"></b><span id="cdl"></span><span id="cdd"></span></div></section>
-   <section class="panel"><h2>${t('cycleComparison')}</h2><div class="scroll"><table>
+   <section class="panel"><h2>${t('serviceEndCountdown',{date:fmt(ret)})}</h2>
+    <div class="service-details">
+     <div class="service-milestones">
+      <div><span>${t('serviceBegan')}</span><b>${fmt(start)}</b></div>
+      <div><span>${t('totalService')}</span><b>${total.toLocaleString(locale())} ${t('days')}</b></div>
+     </div>
+     <div class="service-mini-progress" role="progressbar" aria-label="${t('serviceProgress')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
+     <div class="service-progress-meta"><span>${done.toLocaleString(locale())} ${t('daysDone')}</span><b>${pct.toLocaleString(locale())}% ${t('completed')}</b></div>
+    </div>
+    <div class="cd"><b id="endh"></b><span id="endl"></span><span id="endd"></span></div></section>
+  </div>
+  <section class="panel"><h2>${t('cycleComparison')}</h2><div class="scroll"><table>
     <tr><th>${t('cycleName')}</th><th class="num">${t('serviceDays')}</th><th class="num">${t('daysOff')}</th><th class="num">${t('off')}</th></tr>${cmp}</table></div>
     <p class="note">${t('highlighted')}</p></section>
-  </div>
   <section class="panel"><h2>${t('daysOffSchedule')}</h2><div class="scroll"><table class="days-off-table">
    <tr><th>${t('starts')}</th><th>${t('ends')}</th><th class="num">${t('daysOff')}</th></tr>${daysOffRows||`<tr><td colspan="3">${t('noDaysOff')}</td></tr>`}</table></div></section>
   <section class="panel"><h2>${t('calendar')}</h2>
@@ -197,14 +207,20 @@ function calc(){
    <div class="months">${cal}</div></section>`;
   $('out').hidden=false;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{$('fill').style.width=pct+'%'}));
-  clearInterval(window.cdTimer);
+  const updateCountdown=(target,hoursId,labelId,detailsId,label)=>{
+    const tick=()=>{const ms=Math.max(0,target-new Date()),h=Math.floor(ms/36e5),dd=Math.floor(h/24),mi=Math.floor(ms/6e4)%60,se=Math.floor(ms/1e3)%60;
+      $(hoursId).textContent=h.toLocaleString(locale())+' '+t('hours');$(labelId).textContent=label;
+      $(detailsId).textContent=language==='ar'
+        ?`${dd.toLocaleString(locale())} يوم، ${(h%24).toLocaleString(locale())} ساعة، ${mi.toLocaleString(locale())} دقيقة، ${se.toLocaleString(locale())} ثانية`
+        :`${dd} days, ${h%24} hours, ${mi} minutes, ${se} seconds`};
+    tick();return setInterval(tick,1000);
+  };
+  clearInterval(window.cdTimer);clearInterval(window.serviceEndTimer);
   const tg=new Date(new Date(cdT).getUTCFullYear(),new Date(cdT).getUTCMonth(),new Date(cdT).getUTCDate());
-  const tick=()=>{const ms=Math.max(0,tg-new Date()),h=Math.floor(ms/36e5),dd=Math.floor(h/24),mi=Math.floor(ms/6e4)%60,se=Math.floor(ms/1e3)%60;
-    $('cdh').textContent=h.toLocaleString(locale())+' '+t('hours');$('cdl').textContent=cdL;
-    $('cdd').textContent=language==='ar'
-      ?`${dd.toLocaleString(locale())} يوم، ${(h%24).toLocaleString(locale())} ساعة، ${mi.toLocaleString(locale())} دقيقة، ${se.toLocaleString(locale())} ثانية`
-      :`${dd} days, ${h%24} hours, ${mi} minutes, ${se} seconds`};
-  tick();window.cdTimer=setInterval(tick,1000);
+  window.cdTimer=updateCountdown(tg,'cdh','cdl','cdd',cdL);
+  const endDate=new Date(ret+D);
+  const serviceEndTarget=new Date(endDate.getUTCFullYear(),endDate.getUTCMonth(),endDate.getUTCDate());
+  window.serviceEndTimer=updateCountdown(serviceEndTarget,'endh','endl','endd',t('untilService'));
 }
 let calcTimer;
 const scheduleCalc=()=>{
