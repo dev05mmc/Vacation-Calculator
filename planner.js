@@ -142,9 +142,10 @@ function calc(){
   const keys=Object.keys(mm).map(Number).sort((a,b)=>a-b);
   const completedDaysOffPeriods=daysOffPeriods.filter(p=>p.end<today);
   const visibleDaysOffPeriods=[...completedDaysOffPeriods.slice(-1),...daysOffPeriods.filter(p=>p.end>=today)];
-  const daysOffRows=visibleDaysOffPeriods.map(p=>
-    `<tr><td class="${p.start<=today?'date-done':''}">${fmt(p.start)}</td><td class="${p.end<=today?'date-done':''}">${fmt(p.end)}</td><td class="num">${(Math.round((p.end-p.start)/D)+1).toLocaleString(locale())}</td></tr>`
-  ).join('');
+  const daysOffRows=visibleDaysOffPeriods.map(p=>{
+    const finalDaysOff=p.end===ret;
+    return `<tr${finalDaysOff?' class="final-days-off"':''}><td class="${p.start<=today?'date-done':''}">${fmt(p.start)}</td><td class="${p.end<=today?'date-done':''}">${fmt(p.end)}${finalDaysOff?` <span class="schedule-crown fireworks" title="${t('serviceEndHere')}" aria-hidden="true">👑</span>`:''}</td><td class="num">${(Math.round((p.end-p.start)/D)+1).toLocaleString(locale())}</td></tr>`
+  }).join('');
 
   const cmp=[[21,7],[14,7],[7,7],[13,8]].map(([n,v])=>{const r=count(schedule(n,v,anchor),ret);
     return `<tr class="${n===N&&v===V?'sel':''}"><td>${n.toLocaleString(locale())} + ${v.toLocaleString(locale())}</td><td class="num">${r.w.toLocaleString(locale())}</td><td class="num">${r.v.toLocaleString(locale())}</td><td class="num">${Math.round(r.v/(r.w+r.v)*100).toLocaleString(locale())}%</td></tr>`}).join('');
@@ -160,7 +161,7 @@ function calc(){
       if(completedDay)cl+=' complete';
       if(x<start||x<today||x>ret)cl+=' x';if(x===today)cl+=' t';if(x===ret)cl='d r';
       const endDay=x===ret;
-      h+=`<div class="${cl}"${endDay?` title="${t('serviceEndHere')}" aria-label="${t('serviceEndHere')}"`:completedDay?` aria-label="${i.toLocaleString(locale())} ${t('completedDay')}"`:''}>${i.toLocaleString(locale())}${completedDay?'<span class="completion-mark" aria-hidden="true">&#10003;</span>':''}${endDay?'<span class="crown" aria-hidden="true">👑</span>':''}</div>`}
+      h+=`<div class="${cl}"${endDay?` title="${t('serviceEndHere')}" aria-label="${t('serviceEndHere')}"`:completedDay?` aria-label="${i.toLocaleString(locale())} ${t('completedDay')}"`:''}>${i.toLocaleString(locale())}${completedDay?'<span class="completion-mark" aria-hidden="true">&#10003;</span>':''}${endDay?'<span class="crown fireworks" aria-hidden="true">👑</span>':''}</div>`}
     const n=new Date(first).toLocaleDateString(locale(),{month:'long',year:'numeric',timeZone:'UTC'});
     const ended=Date.UTC(m.y,m.m+1,0)<today;
     const serviceEndMonth=m.y===serviceEnd.getUTCFullYear()&&m.m===serviceEnd.getUTCMonth();
