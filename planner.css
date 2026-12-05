@@ -53,8 +53,8 @@ button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .two .panel{margin-bottom:18px}
 .next{display:flex;gap:12px;align-items:flex-start}
-.dot{width:12px;height:12px;border-radius:50%;background:var(--vac);flex:none;margin-top:7px}
-.dot.w{background:var(--work)}
+.dot{width:12px;height:12px;border-radius:50%;background:#22c55e;flex:none;margin-top:7px}
+.dot.w{background:#ef4444}
 .pr-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;color:var(--muted);font-size:.85rem}
 .pr-top b{font-size:1.8rem;color:var(--text);font-weight:650}
 .bar{height:16px;background:var(--progress-track);border:1px solid var(--line);border-radius:999px;overflow:hidden}
