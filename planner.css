@@ -18,7 +18,8 @@ color-scheme:light;
 *,*:before,*:after{box-sizing:inherit;transition:background-color .22s ease,color .22s ease,border-color .22s ease,outline-color .22s ease,box-shadow .22s ease}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
-:root:not([data-theme="light"]) body{background-image:var(--desert-camo);background-repeat:repeat;background-size:1200px 900px;background-attachment:fixed}
+:root:not([data-theme="light"]){--bg:#1b201d;--desert-camo:url("desert-camo.jpg?v=2")}
+:root:not([data-theme="light"]) body{background-image:var(--desert-camo);background-repeat:no-repeat;background-size:cover;background-position:center;background-attachment:fixed}
 main{max-width:960px;margin:0 auto;padding:36px 18px 64px}
 header{text-align:center;margin-bottom:26px}
 h1{font-size:1.75rem;margin:0 0 6px;font-weight:650;letter-spacing:-.01em}
