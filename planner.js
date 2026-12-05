@@ -23,7 +23,7 @@ const TEXT={
     offNow:'You are currently on your days off',untilService:'until your military service ends',untilBack:'until you return to service',backAfter:'Return to service after your service end date',backOn:'Return to service on {date}',
     nextDaysOff:'On military service now. Your next days off start in {days} days',noMoreDaysOff:'No more days off before your service ends',daysOffStart:'until your days off begin',daysOff:'days off',
     rightNow:'Right now',cycleComparison:'Cycle comparison',cycleName:'Cycle',service:'Service',serviceDays:'Service days',off:'Days off share',highlighted:'Your cycle is highlighted.',
-    daysOffSchedule:'Days-off schedule',starts:'Starts',ends:'Ends',noDaysOff:'No upcoming days off before service ends',calendar:'Calendar',today:'Today',serviceEndLegend:'Service end',serviceEndHere:'Military service ends here',
+    daysOffSchedule:'Days-off schedule',starts:'Starts',ends:'Ends',noDaysOff:'No upcoming days off before service ends',calendar:'Calendar',today:'Today',serviceEndLegend:'Service end',serviceEndHere:'Military service ends here',completedDay:'Completed day',
     none:'None',hours:'hours',untilLabel:'until {event}',days:'days',minutes:'minutes',
     dows:['S','M','T','W','T','F','S']
   },
@@ -40,7 +40,7 @@ const TEXT={
     offNow:'أنت الآن في أيام الراحة',untilService:'حتى انتهاء خدمتك العسكرية',untilBack:'حتى عودتك إلى الخدمة',backAfter:'العودة إلى الخدمة بعد انتهاء خدمتك',backOn:'العودة إلى الخدمة في {date}',
     nextDaysOff:'أنت في الخدمة العسكرية الآن. تبدأ أيام الراحة القادمة بعد {days} يومًا',noMoreDaysOff:'لا توجد أيام راحة أخرى قبل انتهاء الخدمة',daysOffStart:'حتى بدء أيام الراحة',daysOff:'أيام راحة',
     rightNow:'حالتك الآن',cycleComparison:'مقارنة الأنظمة',cycleName:'النظام',service:'الخدمة',serviceDays:'أيام الخدمة',off:'نسبة أيام الراحة',highlighted:'النظام الذي اخترته مميز.',
-    daysOffSchedule:'جدول أيام الراحة',starts:'تبدأ',ends:'تنتهي',noDaysOff:'لا توجد أيام راحة قادمة قبل انتهاء الخدمة',calendar:'التقويم',today:'اليوم',serviceEndLegend:'انتهاء الخدمة',serviceEndHere:'هنا تنتهي الخدمة العسكرية',
+    daysOffSchedule:'جدول أيام الراحة',starts:'تبدأ',ends:'تنتهي',noDaysOff:'لا توجد أيام راحة قادمة قبل انتهاء الخدمة',calendar:'التقويم',today:'اليوم',serviceEndLegend:'انتهاء الخدمة',serviceEndHere:'هنا تنتهي الخدمة العسكرية',completedDay:'يوم مكتمل',
     none:'لا يوجد',hours:'ساعة',untilLabel:'حتى {event}',days:'يوم',minutes:'دقيقة',
     dows:['ح','ن','ث','ر','خ','ج','س']
   }
@@ -140,9 +140,12 @@ function calc(){
   }
   if(currentDaysOff)daysOffPeriods.push(currentDaysOff);
   const keys=Object.keys(mm).map(Number).sort((a,b)=>a-b);
-  const daysOffRows=daysOffPeriods.filter(p=>p.end>=today).map(p=>
-    `<tr><td>${fmt(p.start)}</td><td>${fmt(p.end)}</td><td class="num">${(Math.round((p.end-p.start)/D)+1).toLocaleString(locale())}</td></tr>`
-  ).join('');
+  const completedDaysOffPeriods=daysOffPeriods.filter(p=>p.end<today);
+  const visibleDaysOffPeriods=[...completedDaysOffPeriods.slice(-1),...daysOffPeriods.filter(p=>p.end>=today)];
+  const daysOffRows=visibleDaysOffPeriods.map(p=>{
+    const finalDaysOff=p.end===ret;
+    return `<tr${finalDaysOff?' class="final-days-off"':''}><td class="${p.start<=today?'date-done':''}">${fmt(p.start)}</td><td class="${p.end<=today?'date-done':''}">${fmt(p.end)}${finalDaysOff?` <span class="schedule-crown fireworks" title="${t('serviceEndHere')}" aria-hidden="true">👑</span>`:''}</td><td class="num">${(Math.round((p.end-p.start)/D)+1).toLocaleString(locale())}</td></tr>`
+  }).join('');
 
   const cmp=[[21,7],[14,7],[7,7],[13,8]].map(([n,v])=>{const r=count(schedule(n,v,anchor),ret);
     return `<tr class="${n===N&&v===V?'sel':''}"><td>${n.toLocaleString(locale())} + ${v.toLocaleString(locale())}</td><td class="num">${r.w.toLocaleString(locale())}</td><td class="num">${r.v.toLocaleString(locale())}</td><td class="num">${Math.round(r.v/(r.w+r.v)*100).toLocaleString(locale())}%</td></tr>`}).join('');
@@ -153,10 +156,12 @@ function calc(){
     const first=Date.UTC(m.y,m.m,1),dim=new Date(Date.UTC(m.y,m.m+1,0)).getUTCDate(),off=new Date(first).getUTCDay();
     let h=wd.map(x=>`<div class="h">${x}</div>`).join('')+'<div></div>'.repeat(off);
     for(let i=1;i<=dim;i++){const x=Date.UTC(m.y,m.m,i);
+      const completedDay=x>=start&&x<today;
       let cl='d '+(isVac(x)?'v':'w');
+      if(completedDay)cl+=' complete';
       if(x<start||x<today||x>ret)cl+=' x';if(x===today)cl+=' t';if(x===ret)cl='d r';
       const endDay=x===ret;
-      h+=`<div class="${cl}"${endDay?` title="${t('serviceEndHere')}" aria-label="${t('serviceEndHere')}"`:''}>${i.toLocaleString(locale())}${endDay?'<span class="crown" aria-hidden="true">👑</span>':''}</div>`}
+      h+=`<div class="${cl}"${endDay?` title="${t('serviceEndHere')}" aria-label="${t('serviceEndHere')}"`:completedDay?` aria-label="${i.toLocaleString(locale())} ${t('completedDay')}"`:''}>${i.toLocaleString(locale())}${completedDay?'<span class="completion-mark" aria-hidden="true">&#10003;</span>':''}${endDay?'<span class="crown fireworks" aria-hidden="true">👑</span>':''}</div>`}
     const n=new Date(first).toLocaleDateString(locale(),{month:'long',year:'numeric',timeZone:'UTC'});
     const ended=Date.UTC(m.y,m.m+1,0)<today;
     const serviceEndMonth=m.y===serviceEnd.getUTCFullYear()&&m.m===serviceEnd.getUTCMonth();
@@ -185,10 +190,10 @@ function calc(){
     <tr><th>${t('cycleName')}</th><th class="num">${t('serviceDays')}</th><th class="num">${t('daysOff')}</th><th class="num">${t('off')}</th></tr>${cmp}</table></div>
     <p class="note">${t('highlighted')}</p></section>
   </div>
-  <section class="panel"><h2>${t('daysOffSchedule')}</h2><div class="scroll"><table>
+  <section class="panel"><h2>${t('daysOffSchedule')}</h2><div class="scroll"><table class="days-off-table">
    <tr><th>${t('starts')}</th><th>${t('ends')}</th><th class="num">${t('daysOff')}</th></tr>${daysOffRows||`<tr><td colspan="3">${t('noDaysOff')}</td></tr>`}</table></div></section>
   <section class="panel"><h2>${t('calendar')}</h2>
-   <div class="legend"><span><i style="background:var(--workbg)"></i>${t('service')}</span><span><i style="background:var(--vacbg)"></i>${t('daysOff')}</span><span><i style="background:var(--ret)"></i>${t('serviceEndLegend')}</span><span><i style="outline:2px solid #fff;outline-offset:-2px"></i>${t('today')}</span></div>
+   <div class="legend"><span><i style="background:var(--workbg)"></i>${t('service')}</span><span><i style="background:var(--vacbg)"></i>${t('daysOff')}</span><span><i style="background:var(--ret)"></i>${t('serviceEndLegend')}</span><span><i style="outline:2px solid var(--today-outline);outline-offset:-2px"></i>${t('today')}</span></div>
    <div class="months">${cal}</div></section>`;
   $('out').hidden=false;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{$('fill').style.width=pct+'%'}));
