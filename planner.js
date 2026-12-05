@@ -1,6 +1,6 @@
 ﻿const D=864e5,$=id=>document.getElementById(id);
 const now=new Date();
-const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+let today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
 let language='en';
 const parse=s=>{const[a,b,c]=s.split('-').map(Number);return Date.UTC(a,b-1,c)};
 const iso=t=>new Date(t).toISOString().slice(0,10);
@@ -16,7 +16,7 @@ const TEXT={
     serviceStart:'Military service start date',serviceStartHint:'The first day of your military service.',serviceEnd:'Military service end date',serviceEndHint:'Counted as your last day of service.',returnDate:'First service day after your most recent days off',returnHint:'Enter the first day you returned to service.',
     themeLight:'Light theme',themeDark:'Dark theme',switchLight:'Switch to light theme',switchDark:'Switch to dark theme',language:'Language',
     planner:'Military service & days off planner',namedPlanner:"{name}'s service & days off planner",
-    allDates:'Please fill in all the dates.',startBeforeEnd:'Your service start date must be before your service end date.',endInPast:'Your service end date is in the past. Choose a future date.',
+    allDates:'Please fill in all the dates.',startBeforeEnd:'Your service start date must be before your service end date.',endInPast:'Your service end date is in the past. Choose a future date.',anchorOutOfRange:'Your return-to-service date must be on or after service starts and on or before it ends.',
     serviceProgress:'Military service progress',completed:'completed',daysDone:'days completed',daysRemaining:'service days remaining',notStarted:'Your military service has not started yet.',
     timeUntil:'Time until military service ends {date}',daysLeft:'days left',weeksLeft:'weeks left',monthsLeft:'months left',serviceDaysLeft:'service days left',daysOffLeft:'days off remaining',
     scheduleNote:'Counted from today ({today}) to your service end date, both included. Outside February 2027, days off begin on Tuesdays. In February 2027, the cycle is 7 service days followed by 7 days off, starting February 1.',credit:'Powered by Deiaa Mohamed',
@@ -33,7 +33,7 @@ const TEXT={
     serviceStart:'تاريخ بدء الخدمة العسكرية',serviceStartHint:'أول يوم في خدمتك العسكرية.',serviceEnd:'تاريخ انتهاء الخدمة العسكرية',serviceEndHint:'يُحتسب هذا اليوم آخر يوم في الخدمة.',returnDate:'أول يوم خدمة بعد آخر أيام الراحة',returnHint:'أدخل أول يوم عدت فيه إلى الخدمة.',
     themeLight:'الوضع الفاتح',themeDark:'الوضع الداكن',switchLight:'التبديل إلى الوضع الفاتح',switchDark:'التبديل إلى الوضع الداكن',language:'اللغة',
     planner:'مخطط الخدمة العسكرية وأيام الراحة',namedPlanner:'خطة الخدمة وأيام الراحة لـ {name}',
-    allDates:'يرجى إدخال جميع التواريخ.',startBeforeEnd:'يجب أن يسبق تاريخ بدء الخدمة تاريخ انتهائها.',endInPast:'تاريخ انتهاء الخدمة في الماضي. اختر تاريخًا مستقبليًا.',
+    allDates:'يرجى إدخال جميع التواريخ.',startBeforeEnd:'يجب أن يسبق تاريخ بدء الخدمة تاريخ انتهائها.',endInPast:'تاريخ انتهاء الخدمة في الماضي. اختر تاريخًا مستقبليًا.',anchorOutOfRange:'يجب أن يكون تاريخ العودة إلى الخدمة بين تاريخ بدء الخدمة وتاريخ انتهائها.',
     serviceProgress:'تقدّم الخدمة العسكرية',completed:'مكتمل',daysDone:'أيام مكتملة',daysRemaining:'أيام الخدمة المتبقية',notStarted:'لم تبدأ خدمتك العسكرية بعد.',
     timeUntil:'الوقت المتبقي حتى انتهاء الخدمة العسكرية: {date}',daysLeft:'يومًا متبقيًا',weeksLeft:'أسابيع متبقية',monthsLeft:'أشهر متبقية',serviceDaysLeft:'أيام الخدمة المتبقية',daysOffLeft:'أيام الراحة المتبقية',
     scheduleNote:'الحساب من اليوم ({today}) إلى تاريخ انتهاء الخدمة، مع احتساب اليومين. خارج فبراير ٢٠٢٧ تبدأ أيام الراحة يوم الثلاثاء. في فبراير ٢٠٢٧ يتكوّن النظام من ٧ أيام خدمة ثم ٧ أيام راحة، بدءًا من ١ فبراير.',credit:'بدعم من Deiaa Mohamed',
@@ -89,12 +89,15 @@ const schedule=(N,V,anchor)=>{const normal=mk(N,V,anchor);return t=>t>=FEB_START
 function count(isVac,ret){let w=0,v=0;for(let t=today;t<=ret;t+=D)isVac(t)?v++:w++;return{w,v}}
 
 function calc(){
+  const current=new Date();
+  today=Date.UTC(current.getFullYear(),current.getMonth(),current.getDate());
   const err=m=>{$('err').textContent=m;if(m)$('out').hidden=true};
   if(!$('sdate').value||!$('adate').value||!$('rdate').value)return err(t('allDates'));
   const [N,V]=$('pat').value.split('-').map(Number),anchor=parse($('adate').value),ret=parse($('rdate').value);
   const start=parse($('sdate').value);
   if(start>=ret)return err(t('startBeforeEnd'));
   if(ret<today)return err(t('endInPast'));
+  if(anchor<start||anchor>ret)return err(t('anchorOutOfRange'));
   err('');
   try{localStorage.setItem(KEY,JSON.stringify({name:$('name').value,pat:$('pat').value,sdate:$('sdate').value,adate:$('adate').value,rdate:$('rdate').value}))}catch(e){}
   const nm=$('name').value.trim();
@@ -107,7 +110,9 @@ function calc(){
   const e1=new Date(today),e2=new Date(ret+D);
   let mo=(e2.getUTCFullYear()-e1.getUTCFullYear())*12+e2.getUTCMonth()-e1.getUTCMonth();
   if(e2.getUTCDate()<e1.getUTCDate())mo--;
-  const mday=Math.round((ret+D-Date.UTC(e1.getUTCFullYear(),e1.getUTCMonth()+mo,e1.getUTCDate()))/D);
+  const monthDays=new Date(Date.UTC(e1.getUTCFullYear(),e1.getUTCMonth()+mo+1,0)).getUTCDate();
+  const monthBase=Date.UTC(e1.getUTCFullYear(),e1.getUTCMonth()+mo,Math.min(e1.getUTCDate(),monthDays));
+  const mday=Math.round((ret+D-monthBase)/D);
 
   const isOnDaysOff=isVac(today);
   let status='',cdT,cdL;
@@ -227,9 +232,15 @@ const scheduleCalc=()=>{
   clearTimeout(calcTimer);
   calcTimer=setTimeout(calc,150);
 };
+const scheduleMidnightCalc=()=>{
+  const current=new Date();
+  const nextMidnight=new Date(current.getFullYear(),current.getMonth(),current.getDate()+1);
+  setTimeout(()=>{calc();scheduleMidnightCalc()},nextMidnight-current+25);
+};
 ['name','pat','sdate','adate','rdate'].forEach(id=>{
   $(id).addEventListener('input',scheduleCalc);
   $(id).addEventListener('change',scheduleCalc);
 });
 applyLanguage();
 calc();
+scheduleMidnightCalc();
