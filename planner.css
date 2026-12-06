@@ -120,8 +120,8 @@ tr.sel td{background:var(--selected-row)}
 .days-off-notifier:hover .days-off-notifier-hours,.days-off-notifier:focus-within .days-off-notifier-hours{display:block}
 .days-off-notifier:hover .days-off-notifier-details,.days-off-notifier:focus-within .days-off-notifier-details{display:block}
 .days-off-notifier:hover .days-off-notifier-hours,.days-off-notifier:focus-within .days-off-notifier-hours{font-size:.95rem}
-.encouragement-toast{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:1000;width:min(360px,calc(100vw - 24px));padding:16px 42px 16px 16px;border:1px solid var(--line);border-inline-start:4px solid var(--button-bg);border-radius:14px;background:var(--panel);color:var(--text);box-shadow:0 12px 32px var(--shadow);opacity:0;transform:translateY(12px);visibility:hidden;pointer-events:none;transition:opacity .22s ease,transform .22s ease,visibility .22s ease}
-.encouragement-toast.is-visible{opacity:1;transform:translateY(0);visibility:visible;pointer-events:auto}
+.encouragement-toast{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:1000;width:min(360px,calc(100vw - 24px));padding:16px 42px 16px 16px;border:1px solid var(--line);border-inline-start:4px solid var(--button-bg);border-radius:14px;background:var(--panel);color:var(--text);box-shadow:0 12px 32px var(--shadow);opacity:0;transform:translateY(12px);visibility:hidden;pointer-events:none;transition:opacity 1.2s ease,transform .22s ease,visibility 0s linear 1.2s}
+.encouragement-toast.is-visible{opacity:1;transform:translateY(0);visibility:visible;pointer-events:auto;transition:opacity 1.2s ease,transform .22s ease,visibility 0s}
 .encouragement-dismiss{position:absolute;top:8px;inset-inline-end:8px;width:28px;height:28px;margin:0;padding:0;border:0;background:transparent;color:var(--muted);font-size:1.2rem;line-height:1;cursor:pointer}
 .encouragement-dismiss:hover{background:var(--control-hover);color:var(--text)}
 .encouragement-dismiss:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
@@ -163,5 +163,6 @@ tr.sel td{background:var(--selected-row)}
  .d{font-size:.72rem;border-radius:4px}
 }
 @media(prefers-reduced-motion:reduce){
- .encouragement-toast{transition:none}
+ .encouragement-toast{transition:opacity 1.2s ease,visibility 0s linear 1.2s}
+ .encouragement-toast.is-visible{transition:opacity 1.2s ease,visibility 0s}
 }

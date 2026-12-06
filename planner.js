@@ -286,7 +286,12 @@ function hideEncouragement(){
   clearTimeout(encouragementDismissTimer);
   encouragementToast.classList.remove('is-visible');
   clearTimeout(encouragementHideTimer);
-  encouragementHideTimer=setTimeout(()=>{if(!encouragementToast.classList.contains('is-visible'))encouragementToast.hidden=true},250);
+  encouragementHideTimer=setTimeout(()=>{if(!encouragementToast.classList.contains('is-visible'))encouragementToast.hidden=true},1250);
+}
+function scheduleEncouragementDismiss(){
+  clearTimeout(encouragementDismissTimer);
+  if(!encouragementToast.classList.contains('is-visible')||encouragementToast.matches(':hover')||encouragementToast.contains(document.activeElement))return;
+  encouragementDismissTimer=setTimeout(hideEncouragement,8000);
 }
 function updateDaysOffNotifier(ms,isNextDaysOff){
   const visible=isNextDaysOff&&ms>0&&ms<40*36e5;
@@ -319,12 +324,18 @@ function showRandomEncouragement(){
   previousEncouragement=message;
   encouragementArabic.textContent=typeof message.ar==='function'?message.ar(remaining):message.ar;
   encouragementEnglish.textContent=typeof message.en==='function'?message.en(remaining):message.en;
+  clearTimeout(encouragementDismissTimer);
   clearTimeout(encouragementHideTimer);
   encouragementToast.hidden=false;
-  requestAnimationFrame(()=>encouragementToast.classList.add('is-visible'));
-  clearTimeout(encouragementDismissTimer);
-  encouragementDismissTimer=setTimeout(hideEncouragement,8000);
+  requestAnimationFrame(()=>{
+    encouragementToast.classList.add('is-visible');
+    scheduleEncouragementDismiss();
+  });
 }
+encouragementToast.addEventListener('pointerenter',()=>clearTimeout(encouragementDismissTimer));
+encouragementToast.addEventListener('pointerleave',scheduleEncouragementDismiss);
+encouragementToast.addEventListener('focusin',()=>clearTimeout(encouragementDismissTimer));
+encouragementToast.addEventListener('focusout',scheduleEncouragementDismiss);
 encouragementDismiss.addEventListener('click',hideEncouragement);
 const scheduleMidnightCalc=()=>{
   const current=new Date();
