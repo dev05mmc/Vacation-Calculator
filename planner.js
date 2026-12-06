@@ -21,10 +21,10 @@ const TEXT={
     timeUntil:'Time until military service ends {date}',daysLeft:'days left',weeksLeft:'weeks left',monthsLeft:'months left',serviceDaysLeft:'service days left',daysOffLeft:'days off remaining',
     scheduleNote:'Counted from today ({today}) to your service end date, both included. Outside February 2027, days off begin on Tuesdays. In February 2027, the cycle is 7 service days followed by 7 days off, starting February 1.',credit:'Powered by Deiaa Mohamed',
     offNow:'You are currently on your days off',untilService:'until your military service ends',untilBack:'until you return to service',backAfter:'Return to service after your service end date',backOn:'Return to service on {date}',
-    nextDaysOff:'On military service now. Your next days off start in {days} days',noMoreDaysOff:'No more days off before your service ends',daysOffStart:'until your days off begin',daysOff:'days off',
+    nextDaysOff:'On military service now. Your next days off start in {days} days',noMoreDaysOff:'No more days off before your service ends',daysOffStart:'until your days off begin',daysOff:'days off',daysOffReminder:'Days off start in',
     rightNow:'Right now',serviceEndCountdown:'Countdown to {date}',serviceBegan:'Service began',totalService:'Total service',cycleComparison:'Cycle comparison',cycleName:'Cycle',service:'Service',serviceDays:'Service days',off:'Days off share',highlighted:'Your cycle is highlighted.',
     daysOffSchedule:'Days-off schedule',starts:'Starts',ends:'Ends',noDaysOff:'No upcoming days off before service ends',calendar:'Calendar',today:'Today',serviceEndLegend:'Service end',serviceEndHere:'Military service ends here',completedDay:'Completed day',
-    none:'None',hours:'hours',untilLabel:'until {event}',days:'days',minutes:'minutes',
+    none:'None',hours:'hours',untilLabel:'until {event}',days:'days',minutes:'minutes',dismissNotification:'Dismiss encouragement message',
     dows:['S','M','T','W','T','F','S']
   },
   ar:{
@@ -38,14 +38,22 @@ const TEXT={
     timeUntil:'الوقت المتبقي حتى انتهاء الخدمة العسكرية: {date}',daysLeft:'يومًا متبقيًا',weeksLeft:'أسابيع متبقية',monthsLeft:'أشهر متبقية',serviceDaysLeft:'أيام الخدمة المتبقية',daysOffLeft:'أيام الراحة المتبقية',
     scheduleNote:'الحساب من اليوم ({today}) إلى تاريخ انتهاء الخدمة، مع احتساب اليومين. خارج فبراير ٢٠٢٧ تبدأ أيام الراحة يوم الثلاثاء. في فبراير ٢٠٢٧ يتكوّن النظام من ٧ أيام خدمة ثم ٧ أيام راحة، بدءًا من ١ فبراير.',credit:'بدعم من Deiaa Mohamed',
     offNow:'أنت الآن في أيام الراحة',untilService:'حتى انتهاء خدمتك العسكرية',untilBack:'حتى عودتك إلى الخدمة',backAfter:'العودة إلى الخدمة بعد انتهاء خدمتك',backOn:'العودة إلى الخدمة في {date}',
-    nextDaysOff:'أنت في الخدمة العسكرية الآن. تبدأ أيام الراحة القادمة بعد {days} يومًا',noMoreDaysOff:'لا توجد أيام راحة أخرى قبل انتهاء الخدمة',daysOffStart:'حتى بدء أيام الراحة',daysOff:'أيام راحة',
+    nextDaysOff:'أنت في الخدمة العسكرية الآن. تبدأ أيام الراحة القادمة بعد {days} يومًا',noMoreDaysOff:'لا توجد أيام راحة أخرى قبل انتهاء الخدمة',daysOffStart:'حتى بدء أيام الراحة',daysOff:'أيام راحة',daysOffReminder:'تبدأ أيام الراحة خلال',
     rightNow:'حالتك الآن',serviceEndCountdown:'العدّ التنازلي حتى {date}',serviceBegan:'بدأت الخدمة',totalService:'إجمالي مدة الخدمة',cycleComparison:'مقارنة الأنظمة',cycleName:'النظام',service:'الخدمة',serviceDays:'أيام الخدمة',off:'نسبة أيام الراحة',highlighted:'النظام الذي اخترته مميز.',
     daysOffSchedule:'جدول أيام الراحة',starts:'تبدأ',ends:'تنتهي',noDaysOff:'لا توجد أيام راحة قادمة قبل انتهاء الخدمة',calendar:'التقويم',today:'اليوم',serviceEndLegend:'انتهاء الخدمة',serviceEndHere:'هنا تنتهي الخدمة العسكرية',completedDay:'يوم مكتمل',
-    none:'لا يوجد',hours:'ساعة',untilLabel:'حتى {event}',days:'يوم',minutes:'دقيقة',
+    none:'لا يوجد',hours:'ساعة',untilLabel:'حتى {event}',days:'يوم',minutes:'دقيقة',dismissNotification:'إغلاق رسالة التشجيع',
     dows:['ح','ن','ث','ر','خ','ج','س']
   }
 };
 const t=(key,values={})=>(TEXT[language][key]||TEXT.en[key]||key).replace(/\{(\w+)\}/g,(_,name)=>values[name]??'');
+const ENCOURAGEMENTS=[
+  {ar:'كله هيعدي إن شاء الله.',en:'Everything will pass, God willing.'},
+  {ar:days=>`هانت، باقي ${days.ar} يوم وتخلص.`,en:days=>`Almost there—${days.en} ${days.count===1?'day':'days'} left, then you're done.`},
+  {ar:'غيرك جيشه أوحش ولسه فاضله كتير.',en:'Others have it tougher in the army and still have a lot of time left.'},
+  {ar:'فترة وهتعدي وتبدأ تشوف حياتك.',en:'This is a phase; it will pass, and you’ll start living your life.'},
+  {ar:'اعتبر ده درس للتأمل في أبسط النعم اللي مكنتش شايفها في حياتك.',en:'Take this as a lesson in appreciating the simplest blessings in life that you hadn’t noticed before.'},
+  {ar:'هانت يا دفعة.',en:'Almost there, batchmate!'}
+];
 
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)for(const k in s)if($(k)&&s[k])$(k).value=s[k]}catch(e){}
 try{if(localStorage.getItem(THEME_KEY)==='light')document.documentElement.dataset.theme='light'}catch(e){}
@@ -54,6 +62,43 @@ if(!$('adate').value)$('adate').value=iso(today);
 if(!$('pat').value)$('pat').selectedIndex=0;
 const themeToggle=$('themeToggle');
 const languageToggle=$('languageToggle');
+const encouragementToast=document.createElement('aside');
+encouragementToast.className='encouragement-toast';
+encouragementToast.setAttribute('role','status');
+encouragementToast.setAttribute('aria-live','polite');
+encouragementToast.setAttribute('aria-atomic','true');
+encouragementToast.hidden=true;
+const encouragementDismiss=document.createElement('button');
+encouragementDismiss.type='button';
+encouragementDismiss.className='encouragement-dismiss';
+encouragementDismiss.textContent='×';
+const encouragementArabic=document.createElement('p');
+encouragementArabic.className='encouragement-arabic';
+encouragementArabic.lang='ar';
+encouragementArabic.dir='rtl';
+const encouragementEnglish=document.createElement('p');
+encouragementEnglish.className='encouragement-english';
+encouragementEnglish.lang='en';
+encouragementEnglish.dir='ltr';
+encouragementToast.append(encouragementDismiss,encouragementArabic,encouragementEnglish);
+document.body.appendChild(encouragementToast);
+const daysOffNotifier=document.createElement('aside');
+daysOffNotifier.className='days-off-notifier';
+daysOffNotifier.setAttribute('role','status');
+daysOffNotifier.setAttribute('aria-live','off');
+daysOffNotifier.setAttribute('aria-atomic','true');
+daysOffNotifier.tabIndex=0;
+daysOffNotifier.hidden=true;
+const daysOffNotifierLabel=document.createElement('span');
+daysOffNotifierLabel.className='days-off-notifier-label';
+const daysOffNotifierCompactHours=document.createElement('strong');
+daysOffNotifierCompactHours.className='days-off-notifier-compact-hours';
+const daysOffNotifierHours=document.createElement('strong');
+daysOffNotifierHours.className='days-off-notifier-hours';
+const daysOffNotifierDetails=document.createElement('span');
+daysOffNotifierDetails.className='days-off-notifier-details';
+daysOffNotifier.append(daysOffNotifierLabel,daysOffNotifierCompactHours,daysOffNotifierHours,daysOffNotifierDetails);
+document.body.appendChild(daysOffNotifier);
 function syncThemeButton(){
   const light=document.documentElement.dataset.theme==='light';
   themeToggle.textContent=t(light?'themeDark':'themeLight');
@@ -74,6 +119,9 @@ function applyLanguage(){
   document.title=t('pageTitle');
   document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{el.placeholder=t(el.dataset.i18nPlaceholder)});
+  encouragementArabic.hidden=language==='en';
+  encouragementEnglish.hidden=language==='ar';
+  encouragementDismiss.setAttribute('aria-label',t('dismissNotification'));
   syncThemeButton();
 }
 languageToggle.addEventListener('click',()=>{
@@ -91,6 +139,8 @@ function count(isVac,ret){let w=0,v=0;for(let t=today;t<=ret;t+=D)isVac(t)?v++:w
 function calc(){
   const current=new Date();
   today=Date.UTC(current.getFullYear(),current.getMonth(),current.getDate());
+  clearInterval(window.cdTimer);clearInterval(window.serviceEndTimer);
+  updateDaysOffNotifier(0,false);
   const err=m=>{$('err').textContent=m;if(m)$('out').hidden=true};
   if(!$('sdate').value||!$('adate').value||!$('rdate').value)return err(t('allDates'));
   const [N,V]=$('pat').value.split('-').map(Number),anchor=parse($('adate').value),ret=parse($('rdate').value);
@@ -115,13 +165,13 @@ function calc(){
   const mday=Math.round((ret+D-monthBase)/D);
 
   const isOnDaysOff=isVac(today);
-  let status='',cdT,cdL;
+  let status='',cdT,cdL,isNextDaysOff=false;
   if(isOnDaysOff){let e=today;while(e<ret&&isVac(e+D))e+=D;cdT=e+D;cdL=e>=ret?t('untilService'):t('untilBack');
     status=`<span class="dot"></span><div><b>${t('offNow')}</b><br><span class="tag">${fmt(today)} to ${fmt(e)}</span><br>${e>=ret?t('backAfter'):t('backOn',{date:fmt(e+D)})}</div>`}
   else{let s=today;while(s<=ret&&!isVac(s))s+=D;
     cdT=s>ret?ret+D:s;cdL=s>ret?t('untilService'):t('daysOffStart');
     if(s>ret)status=`<span class="dot w"></span><div><b>${t('noMoreDaysOff')}</b></div>`;
-    else{let e=s;while(e<ret&&isVac(e+D))e+=D;
+    else{isNextDaysOff=true;let e=s;while(e<ret&&isVac(e+D))e+=D;
       status=`<span class="dot w"></span><div><b>${t('nextDaysOff',{days:Math.round((s-today)/D).toLocaleString(locale())})}</b><br><span class="tag">${fmt(s)} to ${fmt(e)}</span><br>${(Math.round((e-s)/D)+1).toLocaleString(locale())} ${t('daysOff')}</div>`}}
 
   const mm={},daysOffPeriods=[];
@@ -212,26 +262,70 @@ function calc(){
    <div class="months">${cal}</div></section>`;
   $('out').hidden=false;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{$('fill').style.width=pct+'%'}));
-  const updateCountdown=(target,hoursId,labelId,detailsId,label)=>{
+  const updateCountdown=(target,hoursId,labelId,detailsId,label,onTick)=>{
     const tick=()=>{const ms=Math.max(0,target-new Date()),h=Math.floor(ms/36e5),dd=Math.floor(h/24),mi=Math.floor(ms/6e4)%60,se=Math.floor(ms/1e3)%60;
       $(hoursId).textContent=h.toLocaleString(locale())+' '+t('hours');$(labelId).textContent=label;
       $(detailsId).textContent=language==='ar'
         ?`${dd.toLocaleString(locale())} يوم، ${(h%24).toLocaleString(locale())} ساعة، ${mi.toLocaleString(locale())} دقيقة، ${se.toLocaleString(locale())} ثانية`
-        :`${dd} days, ${h%24} hours, ${mi} minutes, ${se} seconds`};
+        :`${dd} days, ${h%24} hours, ${mi} minutes, ${se} seconds`;
+      if(onTick)onTick(ms)};
     tick();return setInterval(tick,1000);
   };
-  clearInterval(window.cdTimer);clearInterval(window.serviceEndTimer);
   const tg=new Date(new Date(cdT).getUTCFullYear(),new Date(cdT).getUTCMonth(),new Date(cdT).getUTCDate());
-  window.cdTimer=updateCountdown(tg,'cdh','cdl','cdd',cdL);
+  window.cdTimer=updateCountdown(tg,'cdh','cdl','cdd',cdL,isNextDaysOff?ms=>updateDaysOffNotifier(ms,true):null);
   const endDate=new Date(ret+D);
   const serviceEndTarget=new Date(endDate.getUTCFullYear(),endDate.getUTCMonth(),endDate.getUTCDate());
   window.serviceEndTimer=updateCountdown(serviceEndTarget,'endh','endl','endd',t('untilService'));
 }
-let calcTimer;
+let calcTimer,encouragementDismissTimer,encouragementHideTimer,previousEncouragement;
 const scheduleCalc=()=>{
   clearTimeout(calcTimer);
   calcTimer=setTimeout(calc,150);
 };
+function hideEncouragement(){
+  clearTimeout(encouragementDismissTimer);
+  encouragementToast.classList.remove('is-visible');
+  clearTimeout(encouragementHideTimer);
+  encouragementHideTimer=setTimeout(()=>{if(!encouragementToast.classList.contains('is-visible'))encouragementToast.hidden=true},250);
+}
+function updateDaysOffNotifier(ms,isNextDaysOff){
+  const visible=isNextDaysOff&&ms>0&&ms<40*36e5;
+  daysOffNotifier.hidden=!visible;
+  if(!visible)return;
+  const totalSeconds=Math.floor(ms/1000),hours=Math.floor(totalSeconds/3600),minutes=Math.floor(totalSeconds/60)%60,seconds=totalSeconds%60;
+  const number=value=>value.toLocaleString(locale());
+  const unit=(value,one,many,arabic)=>language==='ar'?arabic:value===1?one:many;
+  const separator=language==='ar'?'، ':', ';
+  daysOffNotifierLabel.textContent=t('daysOffReminder');
+  const hoursText=`${number(hours)} ${unit(hours,'hour','hours','ساعة')}`;
+  const detailsText=`${number(minutes)} ${unit(minutes,'minute','minutes','دقيقة')}${separator}${number(seconds)} ${unit(seconds,'second','seconds','ثانية')}`;
+  daysOffNotifierCompactHours.textContent=language==='ar'?`${number(hours)} س`:`${number(hours)}h`;
+  daysOffNotifierHours.textContent=hoursText;
+  daysOffNotifierDetails.textContent=detailsText;
+  daysOffNotifier.setAttribute('aria-label',`${daysOffNotifierLabel.textContent} ${hoursText}${separator}${detailsText}`);
+}
+function showRandomEncouragement(){
+  let remaining=null;
+  const endValue=$('rdate').value;
+  if(endValue){
+    const current=new Date(),currentDay=Date.UTC(current.getFullYear(),current.getMonth(),current.getDate()),end=parse(endValue);
+    if(end<currentDay)return;
+    const days=Math.max(0,Math.floor((end-currentDay)/D)+1);
+    remaining={count:days,ar:days.toLocaleString('ar-u-ca-gregory'),en:days.toLocaleString('en-GB')};
+  }
+  const choices=ENCOURAGEMENTS.filter(item=>(remaining!==null||typeof item.ar!=='function')&&item!==previousEncouragement);
+  if(!choices.length)return;
+  const message=choices[Math.floor(Math.random()*choices.length)];
+  previousEncouragement=message;
+  encouragementArabic.textContent=typeof message.ar==='function'?message.ar(remaining):message.ar;
+  encouragementEnglish.textContent=typeof message.en==='function'?message.en(remaining):message.en;
+  clearTimeout(encouragementHideTimer);
+  encouragementToast.hidden=false;
+  requestAnimationFrame(()=>encouragementToast.classList.add('is-visible'));
+  clearTimeout(encouragementDismissTimer);
+  encouragementDismissTimer=setTimeout(hideEncouragement,8000);
+}
+encouragementDismiss.addEventListener('click',hideEncouragement);
 const scheduleMidnightCalc=()=>{
   const current=new Date();
   const nextMidnight=new Date(current.getFullYear(),current.getMonth(),current.getDate()+1);
@@ -244,3 +338,4 @@ const scheduleMidnightCalc=()=>{
 applyLanguage();
 calc();
 scheduleMidnightCalc();
+setInterval(showRandomEncouragement,60000);
