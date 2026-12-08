@@ -17,6 +17,11 @@ const fmt = (t) =>
     year: 'numeric',
     timeZone: 'UTC'
   });
+const localDateAtTime = (date, time) => {
+  const day = new Date(date);
+  const [hours, minutes] = time.split(':').map(Number);
+  return new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), hours, minutes);
+};
 const KEY = 'vac-planner-v2';
 const THEME_KEY = 'vac-planner-theme';
 const LANG_KEY = 'vac-planner-language';
@@ -31,6 +36,8 @@ const TEXT = {
     cycle147: '14 days service + 7 days off',
     cycle77: '7 days service + 7 days off',
     cycle138: '13 days service + 8 days off',
+    daysOffStartTime: 'Days-off start time',
+    daysOffStartTimeHint: 'Choose the local time your days off begin.',
     serviceStart: 'Military service start date',
     serviceStartHint: 'The first day of your military service.',
     serviceEnd: 'Military service end date',
@@ -65,9 +72,6 @@ const TEXT = {
     credit: 'Powered by Deiaa Mohamed',
     offNow: 'You are currently on your days off',
     untilService: 'until your military service ends',
-    untilBack: 'until you return to service',
-    backAfter: 'Return to service after your service end date',
-    backOn: 'Return to service on {date}',
     nextDaysOff: 'On military service now. Your next days off start in {days} days',
     noMoreDaysOff: 'No more days off before your service ends',
     daysOffStart: 'until your days off begin',
@@ -110,6 +114,8 @@ const TEXT = {
     cycle147: '١٤ يوم خدمة + ٧ أيام راحة',
     cycle77: '٧ أيام خدمة + ٧ أيام راحة',
     cycle138: '١٣ يوم خدمة + ٨ أيام راحة',
+    daysOffStartTime: 'وقت بدء أيام الراحة',
+    daysOffStartTimeHint: 'اختر الوقت المحلي الذي تبدأ فيه أيام الراحة.',
     serviceStart: 'تاريخ بدء الخدمة العسكرية',
     serviceStartHint: 'أول يوم في خدمتك العسكرية.',
     serviceEnd: 'تاريخ انتهاء الخدمة العسكرية',
@@ -143,9 +149,6 @@ const TEXT = {
     credit: 'بدعم من Deiaa Mohamed',
     offNow: 'أنت الآن في أيام الراحة',
     untilService: 'حتى انتهاء خدمتك العسكرية',
-    untilBack: 'حتى عودتك إلى الخدمة',
-    backAfter: 'العودة إلى الخدمة بعد انتهاء خدمتك',
-    backOn: 'العودة إلى الخدمة في {date}',
     nextDaysOff: 'أنت في الخدمة العسكرية الآن. تبدأ أيام الراحة القادمة بعد {days} يومًا',
     noMoreDaysOff: 'لا توجد أيام راحة أخرى قبل انتهاء الخدمة',
     daysOffStart: 'حتى بدء أيام الراحة',
@@ -328,8 +331,11 @@ function count(isVac, ret) {
 function calc() {
   const current = new Date();
   today = Date.UTC(current.getFullYear(), current.getMonth(), current.getDate());
+  const daysOffStartTime = $('daysOffStartTime').value || '00:00';
+  const scheduleDay = current < localDateAtTime(today, daysOffStartTime) ? today - D : today;
   clearInterval(window.cdTimer);
   clearInterval(window.serviceEndTimer);
+  clearTimeout(boundaryTimer);
   updateDaysOffNotifier(0, false);
   const err = (m) => {
     $('err').textContent = m;
@@ -350,6 +356,7 @@ function calc() {
       JSON.stringify({
         name: $('name').value,
         pat: $('pat').value,
+        daysOffStartTime: $('daysOffStartTime').value || '00:00',
         sdate: $('sdate').value,
         adate: $('adate').value,
         rdate: $('rdate').value
@@ -382,30 +389,32 @@ function calc() {
   );
   const mday = Math.round((ret + D - monthBase) / D);
 
-  const isOnDaysOff = isVac(today);
+  const isOnDaysOff = isVac(scheduleDay);
   let status = '',
     cdT,
     cdL,
-    isNextDaysOff = false;
+    isNextDaysOff = false,
+    nextScheduleBoundary = null;
   if (isOnDaysOff) {
-    let e = today;
+    let e = scheduleDay;
     while (e < ret && isVac(e + D)) e += D;
-    cdT = e + D;
-    cdL = e >= ret ? t('untilService') : t('untilBack');
-    status = `<span class="dot"></span><div><b>${t('offNow')}</b><br><span class="tag">${fmt(today)} to ${fmt(e)}</span><br>${e >= ret ? t('backAfter') : t('backOn', { date: fmt(e + D) })}</div>`;
+    if (e < ret) nextScheduleBoundary = e + D;
+    status = `<span class="dot"></span><div><b>${t('offNow')}</b></div>`;
   } else {
-    let s = today;
+    let s = scheduleDay;
     while (s <= ret && !isVac(s)) s += D;
     cdT = s > ret ? ret + D : s;
     cdL = s > ret ? t('untilService') : t('daysOffStart');
     if (s > ret) status = `<span class="dot w"></span><div><b>${t('noMoreDaysOff')}</b></div>`;
     else {
       isNextDaysOff = true;
+      nextScheduleBoundary = s;
       let e = s;
       while (e < ret && isVac(e + D)) e += D;
       status = `<span class="dot w"></span><div><b>${t('nextDaysOff', { days: Math.round((s - today) / D).toLocaleString(locale()) })}</b><br><span class="tag">${fmt(s)} to ${fmt(e)}</span><br>${(Math.round((e - s) / D) + 1).toLocaleString(locale())} ${t('daysOff')}</div>`;
     }
   }
+  if (nextScheduleBoundary !== null) scheduleBoundaryCalc(nextScheduleBoundary);
 
   const mm = {},
     daysOffPeriods = [];
@@ -506,7 +515,7 @@ function calc() {
    <p class="credit">${t('credit')}</p></section>
   <div class="two">
    <section class="panel"><h2>${t('rightNow')}</h2><div class="next">${status}</div>
-    <div class="cd"><b id="cdh"></b><span id="cdl"></span><span id="cdd"></span></div></section>
+     ${isOnDaysOff ? '' : '<div class="cd"><b id="cdh"></b><span id="cdl"></span><span id="cdd"></span></div>'}</section>
    <section class="panel"><h2>${t('serviceEndCountdown', { date: fmt(ret) })}</h2>
     <div class="service-details">
      <div class="service-milestones">
@@ -534,7 +543,8 @@ function calc() {
   );
   const updateCountdown = (target, hoursId, labelId, detailsId, label, onTick) => {
     const tick = () => {
-      const ms = Math.max(0, target - new Date()),
+      const current = new Date(),
+        ms = Math.max(0, target - current),
         h = Math.floor(ms / 36e5),
         dd = Math.floor(h / 24),
         mi = Math.floor(ms / 6e4) % 60,
@@ -550,19 +560,23 @@ function calc() {
     tick();
     return setInterval(tick, 1000);
   };
-  const tg = new Date(
-    new Date(cdT).getUTCFullYear(),
-    new Date(cdT).getUTCMonth(),
-    new Date(cdT).getUTCDate()
-  );
-  window.cdTimer = updateCountdown(
-    tg,
-    'cdh',
-    'cdl',
-    'cdd',
-    cdL,
-    isNextDaysOff ? (ms) => updateDaysOffNotifier(ms, true) : null
-  );
+  if (!isOnDaysOff) {
+    const tg = isNextDaysOff
+      ? localDateAtTime(cdT, daysOffStartTime)
+      : new Date(
+          new Date(cdT).getUTCFullYear(),
+          new Date(cdT).getUTCMonth(),
+          new Date(cdT).getUTCDate()
+        );
+    window.cdTimer = updateCountdown(
+      tg,
+      'cdh',
+      'cdl',
+      'cdd',
+      cdL,
+      isNextDaysOff ? (ms) => updateDaysOffNotifier(ms, true) : null
+    );
+  }
   const endDate = new Date(ret + D);
   const serviceEndTarget = new Date(
     endDate.getUTCFullYear(),
@@ -577,11 +591,21 @@ function calc() {
     t('untilService')
   );
 }
-let calcTimer, encouragementDismissTimer, encouragementHideTimer, previousEncouragement;
+let calcTimer,
+  boundaryTimer,
+  encouragementDismissTimer,
+  encouragementHideTimer,
+  previousEncouragement;
 const scheduleCalc = () => {
   clearTimeout(calcTimer);
   calcTimer = setTimeout(calc, 150);
 };
+function scheduleBoundaryCalc(date) {
+  const startTime = $('daysOffStartTime').value || '00:00';
+  if (startTime === '00:00') return;
+  const delay = localDateAtTime(date, startTime) - new Date();
+  if (delay > 0) boundaryTimer = setTimeout(calc, delay + 25);
+}
 function hideEncouragement() {
   clearTimeout(encouragementDismissTimer);
   encouragementToast.classList.remove('is-visible');
@@ -674,7 +698,7 @@ const scheduleMidnightCalc = () => {
     nextMidnight - current + 25
   );
 };
-['name', 'pat', 'sdate', 'adate', 'rdate'].forEach((id) => {
+['name', 'pat', 'daysOffStartTime', 'sdate', 'adate', 'rdate'].forEach((id) => {
   $(id).addEventListener('input', scheduleCalc);
   $(id).addEventListener('change', scheduleCalc);
 });
