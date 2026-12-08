@@ -1,39 +1,30 @@
 ﻿const D = 864e5,
   $ = (id) => document.getElementById(id);
-const DEFAULT_TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-const timeZoneFormatters = new Map();
-const timeZoneFormatter = (timeZone) => {
-  if (!timeZoneFormatters.has(timeZone)) {
-    timeZoneFormatters.set(
-      timeZone,
-      new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', {
-        timeZone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hourCycle: 'h23'
-      })
-    );
-  }
-  return timeZoneFormatters.get(timeZone);
-};
-const zonedParts = (instant, timeZone) => {
+const SCHEDULE_TIME_ZONE = 'Africa/Cairo';
+const timeZoneFormatter = new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', {
+  timeZone: SCHEDULE_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23'
+});
+const zonedParts = (instant) => {
   const parts = {};
-  for (const part of timeZoneFormatter(timeZone).formatToParts(instant)) {
+  for (const part of timeZoneFormatter.formatToParts(instant)) {
     if (['year', 'month', 'day', 'hour', 'minute', 'second'].includes(part.type)) {
       parts[part.type] = Number(part.value);
     }
   }
   return parts;
 };
-const dateInTimeZone = (instant, timeZone) => {
-  const { year, month, day } = zonedParts(instant, timeZone);
+const dateInTimeZone = (instant) => {
+  const { year, month, day } = zonedParts(instant);
   return Date.UTC(year, month - 1, day);
 };
-function dateAtTimeInTimeZone(date, time, timeZone) {
+function dateAtTimeInTimeZone(date, time) {
   const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
   if (!match) throw new RangeError(`Invalid schedule time: ${time}`);
   const day = new Date(date);
@@ -49,58 +40,24 @@ function dateAtTimeInTimeZone(date, time, timeZone) {
   const offsets = new Set();
   for (let hours = -36; hours <= 36; hours += 6) {
     const sample = target + hours * 36e5;
-    offsets.add(wallTime(zonedParts(new Date(sample), timeZone)) - sample);
+    offsets.add(wallTime(zonedParts(new Date(sample))) - sample);
   }
   const candidates = [...offsets].map((offset) => target - offset);
   const exact = candidates.filter(
-    (candidate) => wallTime(zonedParts(new Date(candidate), timeZone)) === target
+    (candidate) => wallTime(zonedParts(new Date(candidate))) === target
   );
   if (exact.length) return new Date(Math.min(...exact));
   const afterGap = candidates
     .map((candidate) => ({
       candidate,
-      localTime: wallTime(zonedParts(new Date(candidate), timeZone))
+      localTime: wallTime(zonedParts(new Date(candidate)))
     }))
     .filter((entry) => entry.localTime > target)
     .sort((a, b) => a.localTime - b.localTime || a.candidate - b.candidate);
   if (afterGap.length) return new Date(afterGap[0].candidate);
-  throw new RangeError(`Could not resolve schedule time in ${timeZone}`);
+  throw new RangeError(`Could not resolve schedule time in ${SCHEDULE_TIME_ZONE}`);
 }
-const addTimeZoneOption = (timeZone) => {
-  if (typeof timeZone !== 'string' || !timeZone) return false;
-  try {
-    timeZoneFormatter(timeZone);
-  } catch (error) {
-    return false;
-  }
-  const select = $('scheduleTimeZone');
-  if (![...select.options].some((option) => option.value === timeZone)) {
-    const option = document.createElement('option');
-    option.value = timeZone;
-    option.textContent = timeZone;
-    select.appendChild(option);
-  }
-  return true;
-};
-const fallbackTimeZones = [
-  'America/Los_Angeles',
-  'America/New_York',
-  'Asia/Dubai',
-  'Asia/Kolkata',
-  'Asia/Tokyo',
-  'Australia/Sydney',
-  'Europe/London',
-  'Europe/Paris'
-];
-const supportedTimeZones =
-  typeof Intl.supportedValuesOf === 'function'
-    ? Intl.supportedValuesOf('timeZone')
-    : fallbackTimeZones;
-for (const timeZone of [...new Set([DEFAULT_TIME_ZONE, 'UTC', ...supportedTimeZones])].sort()) {
-  addTimeZoneOption(timeZone);
-}
-$('scheduleTimeZone').value = DEFAULT_TIME_ZONE;
-let today = dateInTimeZone(new Date(), DEFAULT_TIME_ZONE);
+let today = dateInTimeZone(new Date());
 let language = 'en';
 const parse = (s) => {
   const [a, b, c] = s.split('-').map(Number);
@@ -135,7 +92,6 @@ const TEXT = {
     savedPlans: 'Saved plans',
     selectPlan: 'Select a saved plan',
     savePlan: 'Save plan',
-    loadPlan: 'Load selected',
     deletePlan: 'Delete selected',
     planNameRequired: 'Enter a name for this plan.',
     planSaved: 'Saved "{name}".',
@@ -144,13 +100,9 @@ const TEXT = {
     confirmDeletePlan: 'Delete saved plan "{name}"?',
     plansStorageError: 'Could not access saved plans in this browser.',
     invalidSavedPlans: 'Saved plans data is invalid. The existing data was not changed.',
-    invalidPlanSettings: 'Check the plan dates, cycle, start time, and time zone before saving.',
-    invalidPlanTimeZone: 'This plan has an invalid time zone and could not be loaded.',
-    scheduleTimeZone: 'Schedule time zone',
-    scheduleTimeZoneHint:
-      'The schedule stays in this time zone while you travel. Missing DST times move forward; repeated times use the earlier occurrence.',
+    invalidPlanSettings: 'Check the plan dates, cycle, and days-off start time before saving.',
     daysOffStartTime: 'Days-off start time',
-    daysOffStartTimeHint: 'Choose the time your days off begin in the selected schedule time zone.',
+    daysOffStartTimeHint: 'Choose the time your days off begin in Egypt.',
     serviceStart: 'Military service start date',
     serviceStartHint: 'The first day of your military service.',
     serviceEnd: 'Military service end date',
@@ -231,7 +183,6 @@ const TEXT = {
     savedPlans: 'الخطط المحفوظة',
     selectPlan: 'اختر خطة محفوظة',
     savePlan: 'حفظ الخطة',
-    loadPlan: 'تحميل المحددة',
     deletePlan: 'حذف المحددة',
     planNameRequired: 'أدخل اسمًا لهذه الخطة.',
     planSaved: 'تم حفظ "{name}".',
@@ -240,13 +191,9 @@ const TEXT = {
     confirmDeletePlan: 'هل تريد حذف الخطة المحفوظة "{name}"؟',
     plansStorageError: 'تعذر الوصول إلى الخطط المحفوظة في هذا المتصفح.',
     invalidSavedPlans: 'بيانات الخطط المحفوظة غير صالحة. لم يتم تغيير البيانات الحالية.',
-    invalidPlanSettings: 'تحقق من تواريخ الخطة ونظامها ووقت البدء والمنطقة الزمنية قبل الحفظ.',
-    invalidPlanTimeZone: 'المنطقة الزمنية في هذه الخطة غير صالحة، لذا تعذر تحميلها.',
-    scheduleTimeZone: 'المنطقة الزمنية للجدول',
-    scheduleTimeZoneHint:
-      'يبقى الجدول مرتبطًا بهذه المنطقة أثناء السفر. الأوقات غير الموجودة بسبب التوقيت الصيفي تنتقل إلى الأمام، والمتكررة تستخدم الظهور الأول.',
+    invalidPlanSettings: 'تحقق من تواريخ الخطة ونظامها ووقت بدء أيام الراحة قبل الحفظ.',
     daysOffStartTime: 'وقت بدء أيام الراحة',
-    daysOffStartTimeHint: 'اختر وقت بدء أيام الراحة وفق المنطقة الزمنية المحددة للجدول.',
+    daysOffStartTimeHint: 'اختر وقت بدء أيام الراحة وفق توقيت مصر.',
     serviceStart: 'تاريخ بدء الخدمة العسكرية',
     serviceStartHint: 'أول يوم في خدمتك العسكرية.',
     serviceEnd: 'تاريخ انتهاء الخدمة العسكرية',
@@ -342,15 +289,9 @@ const ENCOURAGEMENTS = [
 
 try {
   const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (s) {
-    if (s.scheduleTimeZone && !addTimeZoneOption(s.scheduleTimeZone)) {
-      s.scheduleTimeZone = DEFAULT_TIME_ZONE;
-    }
-    for (const k in s) if ($(k) && s[k]) $(k).value = s[k];
-  }
+  if (s) for (const k in s) if ($(k) && s[k]) $(k).value = s[k];
 } catch (e) {}
-if (!$('scheduleTimeZone').value) $('scheduleTimeZone').value = DEFAULT_TIME_ZONE;
-today = dateInTimeZone(new Date(), $('scheduleTimeZone').value);
+today = dateInTimeZone(new Date());
 try {
   if (localStorage.getItem(THEME_KEY) === 'light') document.documentElement.dataset.theme = 'light';
 } catch (e) {}
@@ -482,7 +423,6 @@ const PLAN_FIELD_IDS = [
   'name',
   'pat',
   'daysOffStartTime',
-  'scheduleTimeZone',
   'sdate',
   'adate',
   'rdate'
@@ -495,11 +435,10 @@ function getCurrentSettings() {
 
 function calc() {
   const current = new Date();
-  const timeZone = $('scheduleTimeZone').value || DEFAULT_TIME_ZONE;
-  today = dateInTimeZone(current, timeZone);
+  today = dateInTimeZone(current);
   const daysOffStartTime = $('daysOffStartTime').value || '00:00';
   const scheduleDay =
-    current < dateAtTimeInTimeZone(today, daysOffStartTime, timeZone) ? today - D : today;
+    current < dateAtTimeInTimeZone(today, daysOffStartTime) ? today - D : today;
   clearInterval(window.cdTimer);
   clearInterval(window.serviceEndTimer);
   clearTimeout(boundaryTimer);
@@ -720,8 +659,7 @@ function calc() {
   if (!isOnDaysOff) {
     const tg = dateAtTimeInTimeZone(
       cdT,
-      isNextDaysOff ? daysOffStartTime : '00:00',
-      timeZone
+      isNextDaysOff ? daysOffStartTime : '00:00'
     );
     window.cdTimer = updateCountdown(
       tg,
@@ -732,7 +670,7 @@ function calc() {
       isNextDaysOff ? (ms) => updateDaysOffNotifier(ms, true) : null
     );
   }
-  const serviceEndTarget = dateAtTimeInTimeZone(ret + D, '00:00', timeZone);
+  const serviceEndTarget = dateAtTimeInTimeZone(ret + D, '00:00');
   window.serviceEndTimer = updateCountdown(
     serviceEndTarget,
     'endh',
@@ -753,8 +691,7 @@ const scheduleCalc = () => {
 function scheduleBoundaryCalc(date) {
   const startTime = $('daysOffStartTime').value || '00:00';
   if (startTime === '00:00') return;
-  const timeZone = $('scheduleTimeZone').value || DEFAULT_TIME_ZONE;
-  const delay = dateAtTimeInTimeZone(date, startTime, timeZone) - new Date();
+  const delay = dateAtTimeInTimeZone(date, startTime) - new Date();
   if (delay > 0) boundaryTimer = setTimeout(calc, delay + 25);
 }
 function hideEncouragement() {
@@ -808,10 +745,7 @@ function showRandomEncouragement() {
   const endValue = $('rdate').value;
   if (endValue) {
     const current = new Date(),
-      currentDay = dateInTimeZone(
-        current,
-        $('scheduleTimeZone').value || DEFAULT_TIME_ZONE
-      ),
+      currentDay = dateInTimeZone(current),
       end = parse(endValue);
     if (end < currentDay) return;
     const days = Math.max(0, Math.floor((end - currentDay) / D) + 1);
@@ -849,11 +783,9 @@ let midnightTimer;
 const scheduleMidnightCalc = () => {
   clearTimeout(midnightTimer);
   const current = new Date();
-  const timeZone = $('scheduleTimeZone').value || DEFAULT_TIME_ZONE;
   const nextMidnight = dateAtTimeInTimeZone(
-    dateInTimeZone(current, timeZone) + D,
-    '00:00',
-    timeZone
+    dateInTimeZone(current) + D,
+    '00:00'
   );
   midnightTimer = setTimeout(
     () => {
@@ -874,11 +806,6 @@ function validPlanSettings(settings) {
   if (!['21-7', '14-7', '7-7', '13-8'].includes(settings.pat)) return false;
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(settings.daysOffStartTime)) return false;
   if (!['sdate', 'adate', 'rdate'].every((id) => validDateValue(settings[id]))) return false;
-  try {
-    timeZoneFormatter(settings.scheduleTimeZone);
-  } catch (error) {
-    return false;
-  }
   const start = parse(settings.sdate);
   const anchor = parse(settings.adate);
   const end = parse(settings.rdate);
@@ -913,7 +840,6 @@ function refreshSavedPlanList(selectedId) {
   select.value = selectedId || '';
   const selected = savedPlans.some((plan) => plan.id === select.value);
   $('savePlan').disabled = !plansStorageAvailable;
-  $('loadPlan').disabled = !plansStorageAvailable || !selected;
   $('deletePlan').disabled = !plansStorageAvailable || !selected;
 }
 function initializeSavedPlans() {
@@ -987,10 +913,6 @@ function savePlan() {
 function loadSelectedPlan() {
   const plan = savedPlans.find((item) => item.id === $('savedPlanSelect').value);
   if (!plan) return;
-  if (!addTimeZoneOption(plan.settings.scheduleTimeZone)) {
-    setPlanStatus(t('invalidPlanTimeZone'), true);
-    return;
-  }
   for (const id of PLAN_FIELD_IDS) $(id).value = plan.settings[id];
   $('planName').value = plan.name;
   calc();
@@ -1011,7 +933,6 @@ function deleteSelectedPlan() {
   'name',
   'pat',
   'daysOffStartTime',
-  'scheduleTimeZone',
   'sdate',
   'adate',
   'rdate'
@@ -1024,12 +945,11 @@ $('savedPlanSelect').addEventListener('change', () => {
   const plan = savedPlans.find((item) => item.id === $('savedPlanSelect').value);
   $('planName').value = plan ? plan.name : '';
   refreshSavedPlanList(plan ? plan.id : '');
-  setPlanStatus('', false);
+  if (plan) loadSelectedPlan();
+  else setPlanStatus('', false);
 });
 $('savePlan').addEventListener('click', savePlan);
-$('loadPlan').addEventListener('click', loadSelectedPlan);
 $('deletePlan').addEventListener('click', deleteSelectedPlan);
-$('scheduleTimeZone').addEventListener('change', scheduleMidnightCalc);
 applyLanguage();
 calc();
 scheduleMidnightCalc();

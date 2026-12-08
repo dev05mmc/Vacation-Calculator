@@ -23,7 +23,6 @@
   <div><label for="savedPlanSelect" data-i18n="savedPlans">Saved plans</label><select id="savedPlanSelect"><option value="" data-i18n="selectPlan">Select a saved plan</option></select></div>
   <div class="plan-actions">
    <button id="savePlan" type="button" data-i18n="savePlan">Save plan</button>
-   <button id="loadPlan" type="button" data-i18n="loadPlan" disabled>Load selected</button>
    <button id="deletePlan" type="button" data-i18n="deletePlan" disabled>Delete selected</button>
   </div>
   <p id="planStatus" class="plan-status" role="status" aria-live="polite"></p>
@@ -32,8 +31,7 @@
   <div><label for="name" data-i18n="name">Your name</label><input id="name" placeholder="Optional" data-i18n-placeholder="optional" autocomplete="name"></div>
   <div><label for="pat" data-i18n="cycle">Service and days off cycle</label>
    <select id="pat"><option value="21-7" data-i18n="cycle217">21 days service + 7 days off</option><option value="14-7" data-i18n="cycle147">14 days service + 7 days off</option><option value="7-7" data-i18n="cycle77">7 days service + 7 days off</option><option value="13-8" data-i18n="cycle138">13 days service + 8 days off</option></select></div>
-  <div><label for="daysOffStartTime" data-i18n="daysOffStartTime">Days-off start time</label><input type="time" id="daysOffStartTime" value="00:00" step="60"><span class="hint" data-i18n="daysOffStartTimeHint">Choose the local time your days off begin.</span></div>
-  <div><label for="scheduleTimeZone" data-i18n="scheduleTimeZone">Schedule time zone</label><select id="scheduleTimeZone"></select><span class="hint" data-i18n="scheduleTimeZoneHint">The schedule stays in this time zone while you travel.</span></div>
+  <div><label for="daysOffStartTime" data-i18n="daysOffStartTime">Days-off start time</label><input type="time" id="daysOffStartTime" value="00:00" step="60"><span class="hint" data-i18n="daysOffStartTimeHint">Choose the time your days off begin in Egypt.</span></div>
   <div><label for="sdate" data-i18n="serviceStart">Military service start date</label><input type="date" id="sdate" value="2026-04-21"><span class="hint" data-i18n="serviceStartHint">The first day of your military service.</span></div>
   <div><label for="rdate" data-i18n="serviceEnd">Military service end date</label><input type="date" id="rdate" value="2027-06-01"><span class="hint" data-i18n="serviceEndHint">Counted as your last day of service.</span></div>
   <div style="grid-column:1/-1"><label for="adate" data-i18n="returnDate">First service day after your most recent days off</label><input type="date" id="adate"><span class="hint" data-i18n="returnHint">Enter the first day you returned to service.</span></div>
