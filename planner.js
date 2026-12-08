@@ -57,13 +57,51 @@ function dateAtTimeInTimeZone(date, time) {
   if (afterGap.length) return new Date(afterGap[0].candidate);
   throw new RangeError(`Could not resolve schedule time in ${SCHEDULE_TIME_ZONE}`);
 }
-let today = dateInTimeZone(new Date());
-let language = 'en';
+const FEB_START = Date.UTC(2027, 1, 1),
+  FEB_END = Date.UTC(2027, 2, 1);
+const mk = (N, V, anchor) => {
+  const P = N + V,
+    v0 = anchor + N * D,
+    vs = v0 + ((2 - new Date(v0).getUTCDay() + 7) % 7) * D;
+  return (t) => ((Math.round((t - vs) / D) % P) + P) % P < V;
+};
+const schedule = (N, V, anchor) => {
+  const normal = mk(N, V, anchor);
+  return (t) =>
+    t >= FEB_START && t < FEB_END ? Math.floor((t - FEB_START) / D) % 14 >= 7 : normal(t);
+};
+function getScheduleState(instant, daysOffStartTime, isVacation) {
+  const today = dateInTimeZone(instant);
+  const scheduleDay =
+    instant < dateAtTimeInTimeZone(today, daysOffStartTime) ? today - D : today;
+  return { today, scheduleDay, isOnDaysOff: isVacation(scheduleDay) };
+}
 const parse = (s) => {
   const [a, b, c] = s.split('-').map(Number);
   return Date.UTC(a, b - 1, c);
 };
 const iso = (t) => new Date(t).toISOString().slice(0, 10);
+const DATE_FIELD_IDS = ['sdate', 'adate', 'rdate'];
+function validDateValue(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const timestamp = parse(value);
+  return Number.isFinite(timestamp) && iso(timestamp) === value;
+}
+function getPlanDateError(values, today) {
+  const missing = DATE_FIELD_IDS.filter((id) => !values[id]);
+  if (missing.length) return { key: 'allDates', fields: missing };
+  const invalid = DATE_FIELD_IDS.filter((id) => !validDateValue(values[id]));
+  if (invalid.length) return { key: 'invalidDate', fields: invalid };
+  const start = parse(values.sdate);
+  const anchor = parse(values.adate);
+  const end = parse(values.rdate);
+  if (start >= end) return { key: 'startBeforeEnd', fields: ['sdate', 'rdate'] };
+  if (end < today) return { key: 'endInPast', fields: ['rdate'] };
+  if (anchor < start || anchor > end) return { key: 'anchorOutOfRange', fields: ['adate'] };
+  return null;
+}
+let today = dateInTimeZone(new Date());
+let language = 'en';
 const locale = () => (language === 'ar' ? 'ar-u-ca-gregory' : 'en-GB');
 const fmt = (t) =>
   new Date(t).toLocaleDateString(locale(), {
@@ -117,6 +155,7 @@ const TEXT = {
     planner: 'Military service & days off planner',
     namedPlanner: "{name}'s service & days off planner",
     allDates: 'Please fill in all the dates.',
+    invalidDate: 'Enter valid calendar dates for all three date fields.',
     startBeforeEnd: 'Your service start date must be before your service end date.',
     endInPast: 'Your service end date is in the past. Choose a future date.',
     anchorOutOfRange:
@@ -142,6 +181,8 @@ const TEXT = {
     daysOffStart: 'until your days off begin',
     daysOff: 'days off',
     daysOffReminder: 'Days off start in',
+    moveDaysOffNotifier:
+      'Drag to either screen edge and up or down. Use left/right arrows to choose a side and up/down arrows to move vertically.',
     rightNow: 'Right now',
     serviceEndCountdown: 'Countdown to {date}',
     serviceBegan: 'Service began',
@@ -208,6 +249,7 @@ const TEXT = {
     planner: 'مخطط الخدمة العسكرية وأيام الراحة',
     namedPlanner: 'خطة الخدمة وأيام الراحة لـ {name}',
     allDates: 'يرجى إدخال جميع التواريخ.',
+    invalidDate: 'أدخل تواريخ تقويمية صحيحة في جميع الحقول الثلاثة.',
     startBeforeEnd: 'يجب أن يسبق تاريخ بدء الخدمة تاريخ انتهائها.',
     endInPast: 'تاريخ انتهاء الخدمة في الماضي. اختر تاريخًا مستقبليًا.',
     anchorOutOfRange: 'يجب أن يكون تاريخ العودة إلى الخدمة بين تاريخ بدء الخدمة وتاريخ انتهائها.',
@@ -232,6 +274,8 @@ const TEXT = {
     daysOffStart: 'حتى بدء أيام الراحة',
     daysOff: 'أيام راحة',
     daysOffReminder: 'تبدأ أيام الراحة خلال',
+    moveDaysOffNotifier:
+      'اسحب الإشعار إلى الحافة اليمنى أو اليسرى ولأعلى أو لأسفل. استخدم الأسهم الأفقية لاختيار الجانب والرأسية للتحريك.',
     rightNow: 'حالتك الآن',
     serviceEndCountdown: 'العدّ التنازلي حتى {date}',
     serviceBegan: 'بدأت الخدمة',
@@ -331,6 +375,7 @@ daysOffNotifier.className = 'days-off-notifier';
 daysOffNotifier.setAttribute('role', 'status');
 daysOffNotifier.setAttribute('aria-live', 'off');
 daysOffNotifier.setAttribute('aria-atomic', 'true');
+daysOffNotifier.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown ArrowLeft ArrowRight');
 daysOffNotifier.tabIndex = 0;
 daysOffNotifier.hidden = true;
 const daysOffNotifierLabel = document.createElement('span');
@@ -348,6 +393,119 @@ daysOffNotifier.append(
   daysOffNotifierDetails
 );
 document.body.appendChild(daysOffNotifier);
+let notifierSide = 'right';
+let notifierPositioned = false;
+let notifierSideAnimation = null;
+function attachDaysOffNotifierToSide(side, top) {
+  const rect = daysOffNotifier.getBoundingClientRect();
+  const margin = 8;
+  const maxTop = Math.max(margin, window.innerHeight - rect.height - margin);
+  daysOffNotifier.style.left =
+    side === 'left' ? 'max(12px, env(safe-area-inset-left, 0px))' : 'auto';
+  daysOffNotifier.style.right =
+    side === 'right' ? 'max(12px, env(safe-area-inset-right, 0px))' : 'auto';
+  daysOffNotifier.style.top = `${Math.max(margin, Math.min(top, maxTop))}px`;
+  daysOffNotifier.style.bottom = 'auto';
+  daysOffNotifier.style.transform = 'none';
+  notifierSide = side;
+  notifierPositioned = true;
+}
+function animateDaysOffNotifierToSide(side, top, finishDrag = false) {
+  if (notifierSideAnimation) {
+    notifierSideAnimation.cancel();
+    notifierSideAnimation = null;
+  }
+  const sideChanged = side !== notifierSide;
+  const wasDragging = daysOffNotifier.classList.contains('is-dragging');
+  if (sideChanged && !wasDragging) daysOffNotifier.classList.add('is-dragging');
+  const startLeft = daysOffNotifier.getBoundingClientRect().left;
+  attachDaysOffNotifierToSide(side, top);
+  const distance = startLeft - daysOffNotifier.getBoundingClientRect().left;
+  const reduceMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finish = () => {
+    notifierSideAnimation = null;
+    if (finishDrag || (sideChanged && !wasDragging)) {
+      daysOffNotifier.classList.remove('is-dragging');
+    }
+  };
+  if (!distance || reduceMotion || typeof daysOffNotifier.animate !== 'function') {
+    finish();
+    return;
+  }
+  notifierSideAnimation = daysOffNotifier.animate(
+    [{ transform: `translateX(${distance}px)` }, { transform: 'translateX(0)' }],
+    { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+  );
+  notifierSideAnimation.onfinish = finish;
+  notifierSideAnimation.oncancel = finish;
+}
+let notifierDrag = null;
+daysOffNotifier.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0) return;
+  if (notifierSideAnimation) {
+    notifierSideAnimation.cancel();
+    notifierSideAnimation = null;
+  }
+  daysOffNotifier.setPointerCapture(event.pointerId);
+  daysOffNotifier.classList.add('is-dragging');
+  const rect = daysOffNotifier.getBoundingClientRect();
+  notifierDrag = {
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    top: rect.top,
+    side: notifierSide,
+    moved: false
+  };
+});
+daysOffNotifier.addEventListener('pointermove', (event) => {
+  if (!notifierDrag || event.pointerId !== notifierDrag.pointerId) return;
+  const deltaX = event.clientX - notifierDrag.startX;
+  const deltaY = event.clientY - notifierDrag.startY;
+  if (!notifierDrag.moved && Math.hypot(deltaX, deltaY) < 3) return;
+  notifierDrag.moved = true;
+  if (event.cancelable) event.preventDefault();
+  attachDaysOffNotifierToSide(notifierDrag.side, notifierDrag.top + deltaY);
+});
+const finishNotifierDrag = (event) => {
+  if (!notifierDrag || event.pointerId !== notifierDrag.pointerId) return;
+  const changedSide =
+    notifierDrag.moved && Math.abs(event.clientX - notifierDrag.startX) > 24;
+  const side = changedSide
+    ? event.clientX < window.innerWidth / 2
+      ? 'left'
+      : 'right'
+    : notifierDrag.side;
+  notifierDrag = null;
+  animateDaysOffNotifierToSide(side, daysOffNotifier.getBoundingClientRect().top, true);
+};
+daysOffNotifier.addEventListener('pointerup', finishNotifierDrag);
+daysOffNotifier.addEventListener('pointercancel', finishNotifierDrag);
+daysOffNotifier.addEventListener('keydown', (event) => {
+  const offset = event.shiftKey ? 30 : 10;
+  if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  const rect = daysOffNotifier.getBoundingClientRect();
+  event.preventDefault();
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    animateDaysOffNotifierToSide(event.key === 'ArrowLeft' ? 'left' : 'right', rect.top);
+    return;
+  }
+  attachDaysOffNotifierToSide(
+    notifierSide,
+    rect.top + (event.key === 'ArrowUp' ? -offset : offset)
+  );
+});
+window.addEventListener('resize', () => {
+  if (!daysOffNotifier.hidden && notifierPositioned) {
+    if (notifierSideAnimation) {
+      notifierSideAnimation.cancel();
+      notifierSideAnimation = null;
+    }
+    const rect = daysOffNotifier.getBoundingClientRect();
+    attachDaysOffNotifierToSide(notifierSide, rect.top);
+  }
+});
 function syncDaysOffScreenBlur() {
   const active =
     !daysOffNotifier.hidden &&
@@ -389,6 +547,8 @@ function applyLanguage() {
   encouragementArabic.hidden = language === 'en';
   encouragementEnglish.hidden = language === 'ar';
   encouragementDismiss.setAttribute('aria-label', t('dismissNotification'));
+  daysOffNotifier.title = t('moveDaysOffNotifier');
+  daysOffNotifier.setAttribute('aria-description', t('moveDaysOffNotifier'));
   syncThemeButton();
 }
 languageToggle.addEventListener('click', () => {
@@ -400,19 +560,6 @@ languageToggle.addEventListener('click', () => {
   calc();
 });
 
-const FEB_START = Date.UTC(2027, 1, 1),
-  FEB_END = Date.UTC(2027, 2, 1);
-const mk = (N, V, anchor) => {
-  const P = N + V,
-    v0 = anchor + N * D,
-    vs = v0 + ((2 - new Date(v0).getUTCDay() + 7) % 7) * D;
-  return (t) => ((Math.round((t - vs) / D) % P) + P) % P < V;
-};
-const schedule = (N, V, anchor) => {
-  const normal = mk(N, V, anchor);
-  return (t) =>
-    t >= FEB_START && t < FEB_END ? Math.floor((t - FEB_START) / D) % 14 >= 7 : normal(t);
-};
 function count(isVac, ret) {
   let w = 0,
     v = 0;
@@ -432,13 +579,28 @@ function getCurrentSettings() {
   settings.daysOffStartTime = settings.daysOffStartTime || '00:00';
   return settings;
 }
+function setDateValidationState(validation) {
+  const invalidFields = new Set(validation ? validation.fields : []);
+  const hintIds = {
+    sdate: 'serviceStartHint',
+    adate: 'returnHint',
+    rdate: 'serviceEndHint'
+  };
+  for (const id of DATE_FIELD_IDS) {
+    const input = $(id);
+    const invalid = invalidFields.has(id);
+    input.setAttribute('aria-invalid', String(invalid));
+    input.setAttribute(
+      'aria-describedby',
+      invalid ? `${hintIds[id]} err` : hintIds[id]
+    );
+  }
+}
 
 function calc() {
   const current = new Date();
   today = dateInTimeZone(current);
   const daysOffStartTime = $('daysOffStartTime').value || '00:00';
-  const scheduleDay =
-    current < dateAtTimeInTimeZone(today, daysOffStartTime) ? today - D : today;
   clearInterval(window.cdTimer);
   clearInterval(window.serviceEndTimer);
   clearTimeout(boundaryTimer);
@@ -447,14 +609,14 @@ function calc() {
     $('err').textContent = m;
     if (m) $('out').hidden = true;
   };
-  if (!$('sdate').value || !$('adate').value || !$('rdate').value) return err(t('allDates'));
+  const dateValues = Object.fromEntries(DATE_FIELD_IDS.map((id) => [id, $(id).value]));
+  const dateError = getPlanDateError(dateValues, today);
+  setDateValidationState(dateError);
+  if (dateError) return err(t(dateError.key));
   const [N, V] = $('pat').value.split('-').map(Number),
     anchor = parse($('adate').value),
     ret = parse($('rdate').value);
   const start = parse($('sdate').value);
-  if (start >= ret) return err(t('startBeforeEnd'));
-  if (ret < today) return err(t('endInPast'));
-  if (anchor < start || anchor > ret) return err(t('anchorOutOfRange'));
   err('');
   try {
     localStorage.setItem(KEY, JSON.stringify(getCurrentSettings()));
@@ -463,6 +625,7 @@ function calc() {
   $('title').textContent = nm ? t('namedPlanner', { name: nm }) : t('planner');
 
   const isVac = schedule(N, V, anchor);
+  const { scheduleDay, isOnDaysOff } = getScheduleState(current, daysOffStartTime, isVac);
   const days = Math.round((ret - today) / D) + 1,
     weeks = Math.floor(days / 7),
     rem = days % 7;
@@ -485,7 +648,6 @@ function calc() {
   );
   const mday = Math.round((ret + D - monthBase) / D);
 
-  const isOnDaysOff = isVac(scheduleDay);
   let status = '',
     cdT,
     cdL,
@@ -623,11 +785,11 @@ function calc() {
     </div>
     <div class="cd"><b id="endh"></b><span id="endl"></span><span id="endd"></span></div></section>
   </div>
-  <section class="panel"><h2>${t('cycleComparison')}</h2><div class="scroll"><table>
-    <tr><th>${t('cycleName')}</th><th class="num">${t('serviceDays')}</th><th class="num">${t('daysOff')}</th><th class="num">${t('off')}</th></tr>${cmp}</table></div>
+  <section class="panel"><h2>${t('cycleComparison')}</h2><div class="scroll" tabindex="0" role="region" aria-label="${t('cycleComparison')}"><table>
+    <tr><th scope="col">${t('cycleName')}</th><th scope="col" class="num">${t('serviceDays')}</th><th scope="col" class="num">${t('daysOff')}</th><th scope="col" class="num">${t('off')}</th></tr>${cmp}</table></div>
     <p class="note">${t('highlighted')}</p></section>
-  <section class="panel"><h2>${t('daysOffSchedule')}</h2><div class="scroll"><table class="days-off-table">
-   <tr><th>${t('starts')}</th><th>${t('ends')}</th><th class="num">${t('daysOff')}</th></tr>${daysOffRows || `<tr><td colspan="3">${t('noDaysOff')}</td></tr>`}</table></div></section>
+  <section class="panel"><h2>${t('daysOffSchedule')}</h2><div class="scroll" tabindex="0" role="region" aria-label="${t('daysOffSchedule')}"><table class="days-off-table">
+   <tr><th scope="col">${t('starts')}</th><th scope="col">${t('ends')}</th><th scope="col" class="num">${t('daysOff')}</th></tr>${daysOffRows || `<tr><td colspan="3">${t('noDaysOff')}</td></tr>`}</table></div></section>
   <section class="panel"><h2>${t('calendar')}</h2>
    <div class="legend"><span><i style="background:var(--workbg)"></i>${t('service')}</span><span><i style="background:var(--vacbg)"></i>${t('daysOff')}</span><span><i style="background:var(--ret)"></i>${t('serviceEndLegend')}</span><span><i style="outline:2px solid var(--today-outline);outline-offset:-2px"></i>${t('today')}</span></div>
    <div class="months">${cal}</div></section>`;
@@ -795,11 +957,6 @@ const scheduleMidnightCalc = () => {
     nextMidnight - current + 25
   );
 };
-const validDateValue = (value) => {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const timestamp = parse(value);
-  return Number.isFinite(timestamp) && iso(timestamp) === value;
-};
 function validPlanSettings(settings) {
   if (!settings || typeof settings !== 'object') return false;
   if (!PLAN_FIELD_IDS.every((id) => typeof settings[id] === 'string')) return false;
@@ -890,6 +1047,12 @@ function savePlan() {
     return;
   }
   const settings = getCurrentSettings();
+  const dateError = getPlanDateError(settings, dateInTimeZone(new Date()));
+  setDateValidationState(dateError);
+  if (dateError) {
+    setPlanStatus(t(dateError.key), true);
+    return;
+  }
   if (!validPlanSettings(settings)) {
     setPlanStatus(t('invalidPlanSettings'), true);
     return;
