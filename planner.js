@@ -381,6 +381,10 @@ encouragementEnglish.lang = 'en';
 encouragementEnglish.dir = 'ltr';
 encouragementToast.append(encouragementDismiss, encouragementArabic, encouragementEnglish);
 document.body.appendChild(encouragementToast);
+const daysOffScreenBlur = document.createElement('div');
+daysOffScreenBlur.className = 'days-off-screen-blur';
+daysOffScreenBlur.setAttribute('aria-hidden', 'true');
+document.body.appendChild(daysOffScreenBlur);
 const daysOffNotifier = document.createElement('aside');
 daysOffNotifier.className = 'days-off-notifier';
 daysOffNotifier.setAttribute('role', 'status');
@@ -403,6 +407,15 @@ daysOffNotifier.append(
   daysOffNotifierDetails
 );
 document.body.appendChild(daysOffNotifier);
+function syncDaysOffScreenBlur() {
+  const active =
+    !daysOffNotifier.hidden &&
+    (daysOffNotifier.matches(':hover') || daysOffNotifier.contains(document.activeElement));
+  daysOffScreenBlur.classList.toggle('is-visible', active);
+}
+['pointerenter', 'pointerleave', 'focusin', 'focusout'].forEach((eventName) => {
+  daysOffNotifier.addEventListener(eventName, syncDaysOffScreenBlur);
+});
 function syncThemeButton() {
   const light = document.documentElement.dataset.theme === 'light';
   themeToggle.textContent = t(light ? 'themeDark' : 'themeLight');
@@ -765,7 +778,11 @@ function scheduleEncouragementDismiss() {
 function updateDaysOffNotifier(ms, isNextDaysOff) {
   const visible = isNextDaysOff && ms > 0 && ms < 40 * 36e5;
   daysOffNotifier.hidden = !visible;
-  if (!visible) return;
+  if (!visible) {
+    daysOffScreenBlur.classList.remove('is-visible');
+    return;
+  }
+  syncDaysOffScreenBlur();
   const totalSeconds = Math.floor(ms / 1000),
     hours = Math.floor(totalSeconds / 3600),
     minutes = Math.floor(totalSeconds / 60) % 60,
