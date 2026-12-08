@@ -1,7 +1,106 @@
 ﻿const D = 864e5,
   $ = (id) => document.getElementById(id);
-const now = new Date();
-let today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+const DEFAULT_TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+const timeZoneFormatters = new Map();
+const timeZoneFormatter = (timeZone) => {
+  if (!timeZoneFormatters.has(timeZone)) {
+    timeZoneFormatters.set(
+      timeZone,
+      new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23'
+      })
+    );
+  }
+  return timeZoneFormatters.get(timeZone);
+};
+const zonedParts = (instant, timeZone) => {
+  const parts = {};
+  for (const part of timeZoneFormatter(timeZone).formatToParts(instant)) {
+    if (['year', 'month', 'day', 'hour', 'minute', 'second'].includes(part.type)) {
+      parts[part.type] = Number(part.value);
+    }
+  }
+  return parts;
+};
+const dateInTimeZone = (instant, timeZone) => {
+  const { year, month, day } = zonedParts(instant, timeZone);
+  return Date.UTC(year, month - 1, day);
+};
+function dateAtTimeInTimeZone(date, time, timeZone) {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
+  if (!match) throw new RangeError(`Invalid schedule time: ${time}`);
+  const day = new Date(date);
+  const target = Date.UTC(
+    day.getUTCFullYear(),
+    day.getUTCMonth(),
+    day.getUTCDate(),
+    Number(match[1]),
+    Number(match[2])
+  );
+  const wallTime = (parts) =>
+    Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+  const offsets = new Set();
+  for (let hours = -36; hours <= 36; hours += 6) {
+    const sample = target + hours * 36e5;
+    offsets.add(wallTime(zonedParts(new Date(sample), timeZone)) - sample);
+  }
+  const candidates = [...offsets].map((offset) => target - offset);
+  const exact = candidates.filter(
+    (candidate) => wallTime(zonedParts(new Date(candidate), timeZone)) === target
+  );
+  if (exact.length) return new Date(Math.min(...exact));
+  const afterGap = candidates
+    .map((candidate) => ({
+      candidate,
+      localTime: wallTime(zonedParts(new Date(candidate), timeZone))
+    }))
+    .filter((entry) => entry.localTime > target)
+    .sort((a, b) => a.localTime - b.localTime || a.candidate - b.candidate);
+  if (afterGap.length) return new Date(afterGap[0].candidate);
+  throw new RangeError(`Could not resolve schedule time in ${timeZone}`);
+}
+const addTimeZoneOption = (timeZone) => {
+  if (typeof timeZone !== 'string' || !timeZone) return false;
+  try {
+    timeZoneFormatter(timeZone);
+  } catch (error) {
+    return false;
+  }
+  const select = $('scheduleTimeZone');
+  if (![...select.options].some((option) => option.value === timeZone)) {
+    const option = document.createElement('option');
+    option.value = timeZone;
+    option.textContent = timeZone;
+    select.appendChild(option);
+  }
+  return true;
+};
+const fallbackTimeZones = [
+  'America/Los_Angeles',
+  'America/New_York',
+  'Asia/Dubai',
+  'Asia/Kolkata',
+  'Asia/Tokyo',
+  'Australia/Sydney',
+  'Europe/London',
+  'Europe/Paris'
+];
+const supportedTimeZones =
+  typeof Intl.supportedValuesOf === 'function'
+    ? Intl.supportedValuesOf('timeZone')
+    : fallbackTimeZones;
+for (const timeZone of [...new Set([DEFAULT_TIME_ZONE, 'UTC', ...supportedTimeZones])].sort()) {
+  addTimeZoneOption(timeZone);
+}
+$('scheduleTimeZone').value = DEFAULT_TIME_ZONE;
+let today = dateInTimeZone(new Date(), DEFAULT_TIME_ZONE);
 let language = 'en';
 const parse = (s) => {
   const [a, b, c] = s.split('-').map(Number);
@@ -17,14 +116,10 @@ const fmt = (t) =>
     year: 'numeric',
     timeZone: 'UTC'
   });
-const localDateAtTime = (date, time) => {
-  const day = new Date(date);
-  const [hours, minutes] = time.split(':').map(Number);
-  return new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), hours, minutes);
-};
 const KEY = 'vac-planner-v2';
 const THEME_KEY = 'vac-planner-theme';
 const LANG_KEY = 'vac-planner-language';
+const PLANS_KEY = 'vac-planner-saved-plans';
 const TEXT = {
   en: {
     pageTitle: 'Military Service and Days Off Planner',
@@ -36,8 +131,26 @@ const TEXT = {
     cycle147: '14 days service + 7 days off',
     cycle77: '7 days service + 7 days off',
     cycle138: '13 days service + 8 days off',
+    planName: 'Plan name',
+    savedPlans: 'Saved plans',
+    selectPlan: 'Select a saved plan',
+    savePlan: 'Save plan',
+    loadPlan: 'Load selected',
+    deletePlan: 'Delete selected',
+    planNameRequired: 'Enter a name for this plan.',
+    planSaved: 'Saved "{name}".',
+    planLoaded: 'Loaded "{name}".',
+    planDeleted: 'Deleted "{name}".',
+    confirmDeletePlan: 'Delete saved plan "{name}"?',
+    plansStorageError: 'Could not access saved plans in this browser.',
+    invalidSavedPlans: 'Saved plans data is invalid. The existing data was not changed.',
+    invalidPlanSettings: 'Check the plan dates, cycle, start time, and time zone before saving.',
+    invalidPlanTimeZone: 'This plan has an invalid time zone and could not be loaded.',
+    scheduleTimeZone: 'Schedule time zone',
+    scheduleTimeZoneHint:
+      'The schedule stays in this time zone while you travel. Missing DST times move forward; repeated times use the earlier occurrence.',
     daysOffStartTime: 'Days-off start time',
-    daysOffStartTimeHint: 'Choose the local time your days off begin.',
+    daysOffStartTimeHint: 'Choose the time your days off begin in the selected schedule time zone.',
     serviceStart: 'Military service start date',
     serviceStartHint: 'The first day of your military service.',
     serviceEnd: 'Military service end date',
@@ -114,8 +227,26 @@ const TEXT = {
     cycle147: '١٤ يوم خدمة + ٧ أيام راحة',
     cycle77: '٧ أيام خدمة + ٧ أيام راحة',
     cycle138: '١٣ يوم خدمة + ٨ أيام راحة',
+    planName: 'اسم الخطة',
+    savedPlans: 'الخطط المحفوظة',
+    selectPlan: 'اختر خطة محفوظة',
+    savePlan: 'حفظ الخطة',
+    loadPlan: 'تحميل المحددة',
+    deletePlan: 'حذف المحددة',
+    planNameRequired: 'أدخل اسمًا لهذه الخطة.',
+    planSaved: 'تم حفظ "{name}".',
+    planLoaded: 'تم تحميل "{name}".',
+    planDeleted: 'تم حذف "{name}".',
+    confirmDeletePlan: 'هل تريد حذف الخطة المحفوظة "{name}"؟',
+    plansStorageError: 'تعذر الوصول إلى الخطط المحفوظة في هذا المتصفح.',
+    invalidSavedPlans: 'بيانات الخطط المحفوظة غير صالحة. لم يتم تغيير البيانات الحالية.',
+    invalidPlanSettings: 'تحقق من تواريخ الخطة ونظامها ووقت البدء والمنطقة الزمنية قبل الحفظ.',
+    invalidPlanTimeZone: 'المنطقة الزمنية في هذه الخطة غير صالحة، لذا تعذر تحميلها.',
+    scheduleTimeZone: 'المنطقة الزمنية للجدول',
+    scheduleTimeZoneHint:
+      'يبقى الجدول مرتبطًا بهذه المنطقة أثناء السفر. الأوقات غير الموجودة بسبب التوقيت الصيفي تنتقل إلى الأمام، والمتكررة تستخدم الظهور الأول.',
     daysOffStartTime: 'وقت بدء أيام الراحة',
-    daysOffStartTimeHint: 'اختر الوقت المحلي الذي تبدأ فيه أيام الراحة.',
+    daysOffStartTimeHint: 'اختر وقت بدء أيام الراحة وفق المنطقة الزمنية المحددة للجدول.',
     serviceStart: 'تاريخ بدء الخدمة العسكرية',
     serviceStartHint: 'أول يوم في خدمتك العسكرية.',
     serviceEnd: 'تاريخ انتهاء الخدمة العسكرية',
@@ -211,8 +342,15 @@ const ENCOURAGEMENTS = [
 
 try {
   const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (s) for (const k in s) if ($(k) && s[k]) $(k).value = s[k];
+  if (s) {
+    if (s.scheduleTimeZone && !addTimeZoneOption(s.scheduleTimeZone)) {
+      s.scheduleTimeZone = DEFAULT_TIME_ZONE;
+    }
+    for (const k in s) if ($(k) && s[k]) $(k).value = s[k];
+  }
 } catch (e) {}
+if (!$('scheduleTimeZone').value) $('scheduleTimeZone').value = DEFAULT_TIME_ZONE;
+today = dateInTimeZone(new Date(), $('scheduleTimeZone').value);
 try {
   if (localStorage.getItem(THEME_KEY) === 'light') document.documentElement.dataset.theme = 'light';
 } catch (e) {}
@@ -327,12 +465,28 @@ function count(isVac, ret) {
   for (let t = today; t <= ret; t += D) isVac(t) ? v++ : w++;
   return { w, v };
 }
+const PLAN_FIELD_IDS = [
+  'name',
+  'pat',
+  'daysOffStartTime',
+  'scheduleTimeZone',
+  'sdate',
+  'adate',
+  'rdate'
+];
+function getCurrentSettings() {
+  const settings = Object.fromEntries(PLAN_FIELD_IDS.map((id) => [id, $(id).value]));
+  settings.daysOffStartTime = settings.daysOffStartTime || '00:00';
+  return settings;
+}
 
 function calc() {
   const current = new Date();
-  today = Date.UTC(current.getFullYear(), current.getMonth(), current.getDate());
+  const timeZone = $('scheduleTimeZone').value || DEFAULT_TIME_ZONE;
+  today = dateInTimeZone(current, timeZone);
   const daysOffStartTime = $('daysOffStartTime').value || '00:00';
-  const scheduleDay = current < localDateAtTime(today, daysOffStartTime) ? today - D : today;
+  const scheduleDay =
+    current < dateAtTimeInTimeZone(today, daysOffStartTime, timeZone) ? today - D : today;
   clearInterval(window.cdTimer);
   clearInterval(window.serviceEndTimer);
   clearTimeout(boundaryTimer);
@@ -351,17 +505,7 @@ function calc() {
   if (anchor < start || anchor > ret) return err(t('anchorOutOfRange'));
   err('');
   try {
-    localStorage.setItem(
-      KEY,
-      JSON.stringify({
-        name: $('name').value,
-        pat: $('pat').value,
-        daysOffStartTime: $('daysOffStartTime').value || '00:00',
-        sdate: $('sdate').value,
-        adate: $('adate').value,
-        rdate: $('rdate').value
-      })
-    );
+    localStorage.setItem(KEY, JSON.stringify(getCurrentSettings()));
   } catch (e) {}
   const nm = $('name').value.trim();
   $('title').textContent = nm ? t('namedPlanner', { name: nm }) : t('planner');
@@ -561,13 +705,11 @@ function calc() {
     return setInterval(tick, 1000);
   };
   if (!isOnDaysOff) {
-    const tg = isNextDaysOff
-      ? localDateAtTime(cdT, daysOffStartTime)
-      : new Date(
-          new Date(cdT).getUTCFullYear(),
-          new Date(cdT).getUTCMonth(),
-          new Date(cdT).getUTCDate()
-        );
+    const tg = dateAtTimeInTimeZone(
+      cdT,
+      isNextDaysOff ? daysOffStartTime : '00:00',
+      timeZone
+    );
     window.cdTimer = updateCountdown(
       tg,
       'cdh',
@@ -577,12 +719,7 @@ function calc() {
       isNextDaysOff ? (ms) => updateDaysOffNotifier(ms, true) : null
     );
   }
-  const endDate = new Date(ret + D);
-  const serviceEndTarget = new Date(
-    endDate.getUTCFullYear(),
-    endDate.getUTCMonth(),
-    endDate.getUTCDate()
-  );
+  const serviceEndTarget = dateAtTimeInTimeZone(ret + D, '00:00', timeZone);
   window.serviceEndTimer = updateCountdown(
     serviceEndTarget,
     'endh',
@@ -603,7 +740,8 @@ const scheduleCalc = () => {
 function scheduleBoundaryCalc(date) {
   const startTime = $('daysOffStartTime').value || '00:00';
   if (startTime === '00:00') return;
-  const delay = localDateAtTime(date, startTime) - new Date();
+  const timeZone = $('scheduleTimeZone').value || DEFAULT_TIME_ZONE;
+  const delay = dateAtTimeInTimeZone(date, startTime, timeZone) - new Date();
   if (delay > 0) boundaryTimer = setTimeout(calc, delay + 25);
 }
 function hideEncouragement() {
@@ -653,7 +791,10 @@ function showRandomEncouragement() {
   const endValue = $('rdate').value;
   if (endValue) {
     const current = new Date(),
-      currentDay = Date.UTC(current.getFullYear(), current.getMonth(), current.getDate()),
+      currentDay = dateInTimeZone(
+        current,
+        $('scheduleTimeZone').value || DEFAULT_TIME_ZONE
+      ),
       end = parse(endValue);
     if (end < currentDay) return;
     const days = Math.max(0, Math.floor((end - currentDay) / D) + 1);
@@ -687,10 +828,17 @@ encouragementToast.addEventListener('pointerleave', scheduleEncouragementDismiss
 encouragementToast.addEventListener('focusin', () => clearTimeout(encouragementDismissTimer));
 encouragementToast.addEventListener('focusout', scheduleEncouragementDismiss);
 encouragementDismiss.addEventListener('click', hideEncouragement);
+let midnightTimer;
 const scheduleMidnightCalc = () => {
+  clearTimeout(midnightTimer);
   const current = new Date();
-  const nextMidnight = new Date(current.getFullYear(), current.getMonth(), current.getDate() + 1);
-  setTimeout(
+  const timeZone = $('scheduleTimeZone').value || DEFAULT_TIME_ZONE;
+  const nextMidnight = dateAtTimeInTimeZone(
+    dateInTimeZone(current, timeZone) + D,
+    '00:00',
+    timeZone
+  );
+  midnightTimer = setTimeout(
     () => {
       calc();
       scheduleMidnightCalc();
@@ -698,10 +846,173 @@ const scheduleMidnightCalc = () => {
     nextMidnight - current + 25
   );
 };
-['name', 'pat', 'daysOffStartTime', 'sdate', 'adate', 'rdate'].forEach((id) => {
+const validDateValue = (value) => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const timestamp = parse(value);
+  return Number.isFinite(timestamp) && iso(timestamp) === value;
+};
+function validPlanSettings(settings) {
+  if (!settings || typeof settings !== 'object') return false;
+  if (!PLAN_FIELD_IDS.every((id) => typeof settings[id] === 'string')) return false;
+  if (!['21-7', '14-7', '7-7', '13-8'].includes(settings.pat)) return false;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(settings.daysOffStartTime)) return false;
+  if (!['sdate', 'adate', 'rdate'].every((id) => validDateValue(settings[id]))) return false;
+  try {
+    timeZoneFormatter(settings.scheduleTimeZone);
+  } catch (error) {
+    return false;
+  }
+  const start = parse(settings.sdate);
+  const anchor = parse(settings.adate);
+  const end = parse(settings.rdate);
+  return start < end && anchor >= start && anchor <= end;
+}
+const isStoredPlan = (plan) =>
+  plan &&
+  typeof plan.id === 'string' &&
+  typeof plan.name === 'string' &&
+  plan.name.trim() &&
+  validPlanSettings(plan.settings);
+let savedPlans = [];
+let plansStorageAvailable = true;
+function setPlanStatus(message, isError) {
+  const status = $('planStatus');
+  status.textContent = message;
+  status.classList.toggle('is-error', Boolean(isError));
+}
+function refreshSavedPlanList(selectedId) {
+  const select = $('savedPlanSelect');
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.dataset.i18n = 'selectPlan';
+  placeholder.textContent = t('selectPlan');
+  select.replaceChildren(placeholder);
+  for (const plan of savedPlans) {
+    const option = document.createElement('option');
+    option.value = plan.id;
+    option.textContent = plan.name;
+    select.appendChild(option);
+  }
+  select.value = selectedId || '';
+  const selected = savedPlans.some((plan) => plan.id === select.value);
+  $('savePlan').disabled = !plansStorageAvailable;
+  $('loadPlan').disabled = !plansStorageAvailable || !selected;
+  $('deletePlan').disabled = !plansStorageAvailable || !selected;
+}
+function initializeSavedPlans() {
+  let serialized;
+  try {
+    serialized = localStorage.getItem(PLANS_KEY);
+  } catch (error) {
+    plansStorageAvailable = false;
+    setPlanStatus(t('plansStorageError'), true);
+    refreshSavedPlanList();
+    return;
+  }
+  if (serialized) {
+    let parsedPlans;
+    try {
+      parsedPlans = JSON.parse(serialized);
+    } catch (error) {
+      plansStorageAvailable = false;
+      setPlanStatus(t('invalidSavedPlans'), true);
+      refreshSavedPlanList();
+      return;
+    }
+    if (!Array.isArray(parsedPlans) || parsedPlans.some((plan) => !isStoredPlan(plan))) {
+      plansStorageAvailable = false;
+      setPlanStatus(t('invalidSavedPlans'), true);
+      refreshSavedPlanList();
+      return;
+    }
+    savedPlans = parsedPlans;
+  }
+  refreshSavedPlanList();
+}
+function persistSavedPlans(plans) {
+  try {
+    localStorage.setItem(PLANS_KEY, JSON.stringify(plans));
+    return true;
+  } catch (error) {
+    plansStorageAvailable = false;
+    refreshSavedPlanList($('savedPlanSelect').value);
+    setPlanStatus(t('plansStorageError'), true);
+    return false;
+  }
+}
+function savePlan() {
+  const name = $('planName').value.trim();
+  if (!name) {
+    setPlanStatus(t('planNameRequired'), true);
+    return;
+  }
+  const settings = getCurrentSettings();
+  if (!validPlanSettings(settings)) {
+    setPlanStatus(t('invalidPlanSettings'), true);
+    return;
+  }
+  const existing = savedPlans.find(
+    (plan) => plan.name.toLocaleLowerCase() === name.toLocaleLowerCase()
+  );
+  const plan = {
+    id: existing ? existing.id : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    name,
+    settings
+  };
+  const updatedPlans = existing
+    ? savedPlans.map((item) => (item.id === existing.id ? plan : item))
+    : [...savedPlans, plan];
+  if (!persistSavedPlans(updatedPlans)) return;
+  savedPlans = updatedPlans;
+  refreshSavedPlanList(plan.id);
+  setPlanStatus(t('planSaved', { name }), false);
+}
+function loadSelectedPlan() {
+  const plan = savedPlans.find((item) => item.id === $('savedPlanSelect').value);
+  if (!plan) return;
+  if (!addTimeZoneOption(plan.settings.scheduleTimeZone)) {
+    setPlanStatus(t('invalidPlanTimeZone'), true);
+    return;
+  }
+  for (const id of PLAN_FIELD_IDS) $(id).value = plan.settings[id];
+  $('planName').value = plan.name;
+  calc();
+  scheduleMidnightCalc();
+  setPlanStatus(t('planLoaded', { name: plan.name }), false);
+}
+function deleteSelectedPlan() {
+  const plan = savedPlans.find((item) => item.id === $('savedPlanSelect').value);
+  if (!plan || !window.confirm(t('confirmDeletePlan', { name: plan.name }))) return;
+  const updatedPlans = savedPlans.filter((item) => item.id !== plan.id);
+  if (!persistSavedPlans(updatedPlans)) return;
+  savedPlans = updatedPlans;
+  refreshSavedPlanList();
+  $('planName').value = '';
+  setPlanStatus(t('planDeleted', { name: plan.name }), false);
+}
+[
+  'name',
+  'pat',
+  'daysOffStartTime',
+  'scheduleTimeZone',
+  'sdate',
+  'adate',
+  'rdate'
+].forEach((id) => {
   $(id).addEventListener('input', scheduleCalc);
   $(id).addEventListener('change', scheduleCalc);
 });
+initializeSavedPlans();
+$('savedPlanSelect').addEventListener('change', () => {
+  const plan = savedPlans.find((item) => item.id === $('savedPlanSelect').value);
+  $('planName').value = plan ? plan.name : '';
+  refreshSavedPlanList(plan ? plan.id : '');
+  setPlanStatus('', false);
+});
+$('savePlan').addEventListener('click', savePlan);
+$('loadPlan').addEventListener('click', loadSelectedPlan);
+$('deletePlan').addEventListener('click', deleteSelectedPlan);
+$('scheduleTimeZone').addEventListener('change', scheduleMidnightCalc);
 applyLanguage();
 calc();
 scheduleMidnightCalc();
