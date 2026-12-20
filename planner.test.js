@@ -10,13 +10,46 @@ assert.notEqual(setupEnd, -1, 'planner date helpers must be available before app
 const sandbox = {};
 vm.runInNewContext(
   `${source.slice(0, setupEnd)}
-globalThis.testHelpers = { getScheduleState, schedule, getPlanDateError };`,
+globalThis.testHelpers = {
+  getScheduleState,
+  schedule,
+  getPlanDateError,
+  getNextDaysOffTimeline
+};`,
   sandbox
 );
-const { getScheduleState, schedule, getPlanDateError } = sandbox.testHelpers;
+const { getScheduleState, schedule, getPlanDateError, getNextDaysOffTimeline } =
+sandbox.testHelpers;
 const day = (year, month, date) => Date.UTC(year, month - 1, date);
 const anchor = day(2026, 12, 1);
 const daysOff = schedule(14, 7, anchor);
+
+test('the first service day anchors days off and the timeline dates', () => {
+  const firstReturn = day(2026, 11, 1);
+  const nextReturn = firstReturn + 864e5;
+  const firstCycle = schedule(14, 7, firstReturn);
+  const nextCycle = schedule(14, 7, nextReturn);
+
+  assert.equal(firstCycle(firstReturn + 14 * 864e5), true);
+  assert.equal(nextCycle(firstReturn + 14 * 864e5), false);
+  assert.equal(nextCycle(nextReturn + 14 * 864e5), true);
+
+  const timelineFor = (cycle, enteredReturn) =>
+    getNextDaysOffTimeline(
+      cycle,
+      firstReturn,
+      firstReturn - 60 * 864e5,
+      firstReturn + 100 * 864e5,
+      enteredReturn
+    );
+  const firstTimeline = timelineFor(firstCycle, firstReturn);
+  const nextTimeline = timelineFor(nextCycle, nextReturn);
+
+  assert.notEqual(
+    firstTimeline.nodes[firstTimeline.nodes.length - 1].date,
+    nextTimeline.nodes[nextTimeline.nodes.length - 1].date
+  );
+});
 
 test('days off begin on the selected Cairo-time boundary', () => {
   const before = getScheduleState(new Date('2026-12-15T13:59:59Z'), '16:00', daysOff);
