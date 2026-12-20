@@ -160,6 +160,10 @@ input,select{box-shadow:inset 0 1px 0 var(--glass-highlight);-webkit-backdrop-fi
 .plan-actions button{box-shadow:0 6px 16px var(--shadow),inset 0 1px 0 var(--glass-highlight)}
 .encouragement-dismiss{box-shadow:none}
 @media(max-width:760px){
+ :root:not([data-theme="light"]){isolation:isolate;background-color:var(--bg)}
+ :root:not([data-theme="light"])::before{content:"";position:fixed;inset:0;z-index:-1;background-image:var(--desert-camo);background-repeat:no-repeat;background-position:center;background-size:cover;pointer-events:none}
+ :root:not([data-theme="light"]) body{background-image:none;background-color:transparent;background-attachment:scroll}
+ :root[data-theme="light"] body{background-attachment:scroll}
  .form,.two,.plan-manager{grid-template-columns:1fr}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats .stat:last-child{grid-column:span 2}
  .months{grid-template-columns:repeat(2,minmax(0,1fr))}
