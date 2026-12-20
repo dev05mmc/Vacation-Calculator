@@ -1,4 +1,4 @@
-﻿const D = 864e5,
+﻿ const D = 864e5,
   $ = (id) => document.getElementById(id);
 const SCHEDULE_TIME_ZONE = 'Africa/Cairo';
 const timeZoneFormatter = new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', {
@@ -99,6 +99,47 @@ function getPlanDateError(values, today) {
   if (end < today) return { key: 'endInPast', fields: ['rdate'] };
   if (anchor < start || anchor > end) return { key: 'anchorOutOfRange', fields: ['adate'] };
   return null;
+}
+function getNextDaysOffTimeline(isVacation, scheduleDay, start, end, enteredReturn) {
+  let next = Math.max(scheduleDay, start) + D;
+  while (next <= end && !(isVacation(next) && !isVacation(next - D))) next += D;
+  if (next > end) return null;
+  // First checkpoint: the first service day after the last days off.
+  let first = null;
+  if (isVacation(scheduleDay)) {
+    first = scheduleDay + D;
+    while (isVacation(first)) first += D;
+  } else {
+    if (
+      Number.isFinite(enteredReturn) &&
+      enteredReturn >= start &&
+      enteredReturn <= scheduleDay &&
+      scheduleDay - enteredReturn <= 60 * D
+    ) {
+      first = enteredReturn;
+      for (let x = enteredReturn; x <= scheduleDay; x += D) {
+        if (isVacation(x)) {
+          first = null;
+          break;
+        }
+      }
+    }
+    if (first === null) {
+      let x = scheduleDay;
+      for (let i = 0; i < 60 && x >= start && !isVacation(x); i++) x -= D;
+      first = x >= start && isVacation(x) ? x + D : start;
+    }
+  }
+  if (first >= next) return null;
+  let friday = next - D;
+  while (friday > first && new Date(friday).getUTCDay() !== 5) friday -= D;
+  const hasFriday = friday > first;
+  const mid = first + 7 * D;
+  const nodes = [{ date: first, kind: 'firstHalf' }];
+  if (mid < next && (!hasFriday || mid < friday)) nodes.push({ date: mid, kind: 'ending' });
+  if (hasFriday) nodes.push({ date: friday, kind: 'anyStatus' });
+  nodes.push({ date: next, kind: 'daysOffStart' });
+  return { nodes };
 }
 let today = dateInTimeZone(new Date());
 let language = 'en';
@@ -208,6 +249,15 @@ const TEXT = {
     days: 'days',
     minutes: 'minutes',
     dismissNotification: 'Dismiss encouragement message',
+    tlTitle: 'Path to your next days off',
+    tlHint: 'A checkpoint starts glowing when its date arrives and stays lit until you tick it.',
+    tlFirstHalf: 'First half',
+    tlEnding: 'Ending',
+    tlAnyStatus: 'علي اي وضع',
+    tlChecked: 'Checked',
+    tlDue: 'Due now',
+    tlOpens: 'Opens {date}',
+    tlDaysOffBegin: 'Your next days off begin',
     dows: ['S', 'M', 'T', 'W', 'T', 'F', 'S']
   },
   ar: {
@@ -301,6 +351,15 @@ const TEXT = {
     days: 'يوم',
     minutes: 'دقيقة',
     dismissNotification: 'إغلاق رسالة التشجيع',
+    tlTitle: 'المسار حتى أيام الراحة القادمة',
+    tlHint: 'تبدأ نقطة التحقق في التوهج عند حلول موعدها وتظل مضيئة حتى تضع علامة عليها.',
+    tlFirstHalf: 'النصف الأول',
+    tlEnding: 'النهاية',
+    tlAnyStatus: 'علي اي وضع',
+    tlChecked: 'تم',
+    tlDue: 'حان موعدها',
+    tlOpens: 'تبدأ {date}',
+    tlDaysOffBegin: 'تبدأ أيام الراحة القادمة',
     dows: ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س']
   }
 };
@@ -597,6 +656,77 @@ function setDateValidationState(validation) {
   }
 }
 
+const CHECKPOINT_KEY = 'vac-planner-checkpoints';
+function readCheckpointState() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(CHECKPOINT_KEY) || '{}');
+    return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+  } catch (e) {
+    return {};
+  }
+}
+function writeCheckpointState(state) {
+  try {
+    localStorage.setItem(CHECKPOINT_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+function checkpointStatusText(checked, due, date) {
+  return checked ? t('tlChecked') : due ? t('tlDue') : t('tlOpens', { date });
+}
+function syncCheckpointCard(card, checked) {
+  const due = card.dataset.due === 'true';
+  card.classList.toggle('is-done', checked);
+  card.classList.toggle('is-due', !checked && due);
+  card.querySelector('.tl-status').textContent = checkpointStatusText(
+    checked,
+    due,
+    card.dataset.date
+  );
+}
+$('out').addEventListener('change', (event) => {
+  const input = event.target;
+  if (!input.classList || !input.classList.contains('tl-input')) return;
+  const state = readCheckpointState();
+  if (input.checked) state[input.dataset.key] = true;
+  else delete state[input.dataset.key];
+  writeCheckpointState(state);
+  syncCheckpointCard(input.closest('.tl-card'), input.checked);
+});
+function renderNextDaysOffTimeline(timeline) {
+  if (!timeline) return '';
+  const { nodes } = timeline;
+  const state = readCheckpointState();
+  const shortDate = (x) =>
+    new Date(x).toLocaleDateString(locale(), { day: 'numeric', month: 'numeric', timeZone: 'UTC' });
+  const weekday = (x) =>
+    new Date(x).toLocaleDateString(locale(), { weekday: 'short', timeZone: 'UTC' });
+  const labelKey = {
+    firstHalf: 'tlFirstHalf',
+    ending: 'tlEnding',
+    anyStatus: 'tlAnyStatus'
+  };
+  const nodeHtml = (node, isEnd) =>
+    `<div class="tl-node tl-k-${node.kind}${node.date === today ? ' is-today' : ''}"${isEnd ? ` title="${t('tlDaysOffBegin')}"` : ''}><span class="tl-dow">${weekday(node.date)}</span><i class="tl-dot"></i><span class="tl-date">${shortDate(node.date)}</span></div>`;
+  const segments = nodes
+    .slice(0, -1)
+    .map((node, i) => {
+      const to = nodes[i + 1].date;
+      const span = Math.round((to - node.date) / D);
+      const key = `${iso(node.date)}:${node.kind}`;
+      const checked = state[key] === true;
+      const due = today >= node.date;
+      const above = i % 2 === 1;
+      const card = `<div class="tl-card${node.kind === 'anyStatus' ? ' is-big' : ''}${checked ? ' is-done' : due ? ' is-due' : ''}" data-due="${due}" data-date="${shortDate(node.date)}"><label class="tl-check"><input type="checkbox" class="tl-input" data-key="${key}"${checked ? ' checked' : ''}><span class="tl-box" aria-hidden="true"></span><span class="tl-card-text"><b>${t(labelKey[node.kind])}</b><small>${span.toLocaleString(locale())} ${t('days')}</small><small class="tl-status">${checkpointStatusText(checked, due, shortDate(node.date))}</small></span></label></div>`;
+      const bracket = `<div class="tl-bracket tl-on"></div>`;
+      const marker =
+        today > node.date && today < to
+          ? `<span class="tl-today" style="--f:${((today - node.date + D / 2) / (to - node.date)).toFixed(4)}"><b>${t('today')}</b></span>`
+          : '';
+      return `<li class="tl-seg" style="--days:${span}">${nodeHtml(node, false)}<div class="tl-zone tl-above">${above ? card + bracket : ''}</div><div class="tl-zone tl-below">${above ? '' : bracket + card}</div>${marker}</li>`;
+    })
+    .join('');
+  return `<section class="panel tl-panel"><h2>${t('tlTitle')}</h2><div class="tl-scroll"><div class="tl-track"><ol class="tl-rail">${segments}<li class="tl-end">${nodeHtml(nodes[nodes.length - 1], true)}</li></ol></div></div><p class="note">${t('tlHint')}</p></section>`;
+}
 function calc() {
   const current = new Date();
   today = dateInTimeZone(current);
@@ -626,6 +756,7 @@ function calc() {
 
   const isVac = schedule(N, V, anchor);
   const { scheduleDay, isOnDaysOff } = getScheduleState(current, daysOffStartTime, isVac);
+  const nextTimeline = getNextDaysOffTimeline(isVac, scheduleDay, start, ret, anchor);
   const days = Math.round((ret - today) / D) + 1,
     weeks = Math.floor(days / 7),
     rem = days % 7;
@@ -785,6 +916,7 @@ function calc() {
     </div>
     <div class="cd"><b id="endh"></b><span id="endl"></span><span id="endd"></span></div></section>
   </div>
+  ${renderNextDaysOffTimeline(nextTimeline)}
   <section class="panel"><h2>${t('cycleComparison')}</h2><div class="scroll" tabindex="0" role="region" aria-label="${t('cycleComparison')}"><table>
     <tr><th scope="col">${t('cycleName')}</th><th scope="col" class="num">${t('serviceDays')}</th><th scope="col" class="num">${t('daysOff')}</th><th scope="col" class="num">${t('off')}</th></tr>${cmp}</table></div>
     <p class="note">${t('highlighted')}</p></section>
