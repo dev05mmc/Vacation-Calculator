@@ -232,7 +232,6 @@ const TEXT = {
     service: 'Service',
     serviceDays: 'Service days',
     off: 'Days off share',
-    highlighted: 'Your cycle is highlighted.',
     daysOffSchedule: 'Days-off schedule',
     starts: 'Starts',
     ends: 'Ends',
@@ -249,12 +248,10 @@ const TEXT = {
     minutes: 'minutes',
     dismissNotification: 'Dismiss encouragement message',
     tlTitle: 'Path to your next days off',
-    tlHint: 'A checkpoint starts glowing when its date arrives and stays lit until you tick it.',
     tlFirstHalf: 'First half',
     tlEnding: 'Ending started',
     tlAnyStatus: 'Any status',
     tlChecked: 'Checked',
-    tlDue: 'Due now',
     tlOpens: 'Opens {date}',
     tlDaysOffBegin: 'Your next days off begin',
     dows: ['S', 'M', 'T', 'W', 'T', 'F', 'S']
@@ -334,7 +331,6 @@ const TEXT = {
     service: 'الخدمة',
     serviceDays: 'أيام الخدمة',
     off: 'نسبة الإجازة',
-    highlighted: 'النظام اللي اخترته متعلّم عليه.',
     daysOffSchedule: 'مواعيد الإجازات',
     starts: 'بتبدأ',
     ends: 'بتخلص',
@@ -351,13 +347,11 @@ const TEXT = {
     minutes: 'دقيقة',
     dismissNotification: 'اقفل رسالة التشجيع',
     tlTitle: 'الطريق للإجازة الجاية',
-    tlHint: 'كل مرحلة بتنور لما ميعادها ييجي، وتفضل منورة لحد ما تعلّم عليها.',
     tlFirstHalf: 'أول نص',
     tlEnding: 'النهاية بدأت',
     tlAnyStatus: 'علي اي وضع',
     tlChecked: 'اتعلّمت',
-    tlDue: 'ميعادها جه',
-    tlOpens: 'هتبدأ {date}',
+    tlOpens: 'بتبدأ {date}',
     tlDaysOffBegin: 'الإجازة الجاية هتبدأ',
     dows: ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س']
   }
@@ -670,7 +664,7 @@ function writeCheckpointState(state) {
   } catch (e) {}
 }
 function checkpointStatusText(checked, due, date) {
-  return checked ? t('tlChecked') : due ? t('tlDue') : t('tlOpens', { date });
+  return checked ? t('tlChecked') : due ? '' : t('tlOpens', { date });
 }
 function syncCheckpointCard(card, checked) {
   const due = card.dataset.due === 'true';
@@ -719,12 +713,12 @@ function renderNextDaysOffTimeline(timeline) {
       const bracket = `<div class="tl-bracket tl-on"></div>`;
       const marker =
         today > node.date && today < to
-          ? `<span class="tl-today" style="--f:${((today - node.date + D / 2) / (to - node.date)).toFixed(4)}"><b>${t('today')}</b></span>`
+          ? `<span class="tl-today" role="img" aria-label="${t('today')}" style="--f:${((today - node.date + D / 2) / (to - node.date)).toFixed(4)}"><img src="abrams-cutout.png" alt=""></span>`
           : '';
       return `<li class="tl-seg" style="--days:${span}">${nodeHtml(node, false)}<div class="tl-zone tl-above">${above ? card + bracket : ''}</div><div class="tl-zone tl-below">${above ? '' : bracket + card}</div>${marker}</li>`;
     })
     .join('');
-  return `<section class="panel tl-panel"><h2>${t('tlTitle')}</h2><div class="tl-scroll"><div class="tl-track"><ol class="tl-rail">${segments}<li class="tl-end">${nodeHtml(nodes[nodes.length - 1], true)}</li></ol></div></div><p class="note">${t('tlHint')}</p></section>`;
+  return `<section class="panel tl-panel"><h2>${t('tlTitle')}</h2><div class="tl-scroll"><div class="tl-track"><ol class="tl-rail">${segments}<li class="tl-end">${nodeHtml(nodes[nodes.length - 1], true)}</li></ol></div></div></section>`;
 }
 function calc() {
   const current = new Date();
@@ -918,7 +912,7 @@ function calc() {
   ${renderNextDaysOffTimeline(nextTimeline)}
   <section class="panel"><h2>${t('cycleComparison')}</h2><div class="scroll" tabindex="0" role="region" aria-label="${t('cycleComparison')}"><table>
     <tr><th scope="col">${t('cycleName')}</th><th scope="col" class="num">${t('serviceDays')}</th><th scope="col" class="num">${t('daysOff')}</th><th scope="col" class="num">${t('off')}</th></tr>${cmp}</table></div>
-    <p class="note">${t('highlighted')}</p></section>
+   </section>
   <section class="panel"><h2>${t('daysOffSchedule')}</h2><div class="scroll" tabindex="0" role="region" aria-label="${t('daysOffSchedule')}"><table class="days-off-table">
    <tr><th scope="col">${t('starts')}</th><th scope="col">${t('ends')}</th><th scope="col" class="num">${t('daysOff')}</th></tr>${daysOffRows || `<tr><td colspan="3">${t('noDaysOff')}</td></tr>`}</table></div></section>
   <section class="panel"><h2>${t('calendar')}</h2>
