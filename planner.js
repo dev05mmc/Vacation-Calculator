@@ -721,7 +721,7 @@ function renderNextDaysOffTimeline(timeline) {
       const isLast = i === nodes.length - 2;
       const marker =
         today >= node.date && (today < to || (isLast && today === to))
-          ? `<span class="tl-today" style="--f:${Math.min(1, (today - node.date + D / 2) / (to - node.date)).toFixed(4)}"><img src="abrams-cutout.png" alt="${t('today')}" title="${t('today')}" draggable="false"></span>`
+          ? `<span class="tl-today" style="--f:${Math.min(1, (today - node.date + D / 2) / (to - node.date)).toFixed(4)}"><span class="tl-smoke" aria-hidden="true"><i></i><i></i><i></i><i></i></span><img src="abrams-cutout.png" alt="${t('today')}" title="${t('today')}" draggable="false"></span>`
           : '';
       return `<li class="tl-seg" style="--days:${span}">${nodeHtml(node, false)}<div class="tl-zone tl-above">${above ? card + bracket : ''}</div><div class="tl-zone tl-below">${above ? '' : bracket + card}</div>${marker}</li>`;
     })
