@@ -61,7 +61,8 @@ const FEB_START = Date.UTC(2027, 1, 1),
   FEB_END = Date.UTC(2027, 2, 1);
 const mk = (N, V, anchor) => {
   const P = N + V,
-    vs = anchor + N * D;
+    v0 = anchor + N * D,
+    vs = v0 + ((2 - new Date(v0).getUTCDay() + 7) % 7) * D;
   return (t) => ((Math.round((t - vs) / D) % P) + P) % P < V;
 };
 const schedule = (N, V, anchor) => {
@@ -212,7 +213,7 @@ const TEXT = {
     serviceDaysLeft: 'service days left',
     daysOffLeft: 'days off remaining',
     scheduleNote:
-      'Counted from today ({today}) to your service end date, both included. Outside February 2027, days off follow your selected cycle from your first service day after days off. In February 2027, the cycle is 7 service days followed by 7 days off, starting February 1.',
+      'Counted from today ({today}) to your service end date, both included. Outside February 2027, days off begin on Tuesdays. In February 2027, the cycle is 7 service days followed by 7 days off, starting February 1.',
     credit: 'Powered by Deiaa Mohamed',
     offNow: 'You are currently on your days off',
     untilService: 'until your military service ends',
@@ -232,6 +233,7 @@ const TEXT = {
     service: 'Service',
     serviceDays: 'Service days',
     off: 'Days off share',
+    highlighted: 'Your cycle is highlighted.',
     daysOffSchedule: 'Days-off schedule',
     starts: 'Starts',
     ends: 'Ends',
@@ -248,111 +250,116 @@ const TEXT = {
     minutes: 'minutes',
     dismissNotification: 'Dismiss encouragement message',
     tlTitle: 'Path to your next days off',
+    tlHint: 'A checkpoint starts glowing when its date arrives and stays lit until you tick it.',
     tlFirstHalf: 'First half',
-    tlEnding: 'Ending started',
-    tlAnyStatus: 'Any status',
+    tlEnding: 'Ending',
+    tlAnyStatus: 'علي اي وضع',
     tlChecked: 'Checked',
+    tlDue: 'Due now',
     tlOpens: 'Opens {date}',
     tlDaysOffBegin: 'Your next days off begin',
     dows: ['S', 'M', 'T', 'W', 'T', 'F', 'S']
   },
   ar: {
-    pageTitle: 'مخطط الخدمة العسكرية والإجازات',
-    intro: 'غيّر بياناتك عشان جدولك يتحدّث لوحده.',
+    pageTitle: 'مخطط الخدمة العسكرية وأيام الراحة',
+    intro: 'حدّث بياناتك لعرض جدولك المحدّث تلقائيًا.',
     name: 'اسمك',
     optional: 'اختياري',
-    cycle: 'نظام الخدمة والإجازة',
-    cycle217: '٢١ يوم خدمة + ٧ أيام إجازة',
-    cycle147: '١٤ يوم خدمة + ٧ أيام إجازة',
-    cycle77: '٧ أيام خدمة + ٧ أيام إجازة',
-    cycle138: '١٣ يوم خدمة + ٨ أيام إجازة',
+    cycle: 'نظام الخدمة وأيام الراحة',
+    cycle217: '٢١ يوم خدمة + ٧ أيام راحة',
+    cycle147: '١٤ يوم خدمة + ٧ أيام راحة',
+    cycle77: '٧ أيام خدمة + ٧ أيام راحة',
+    cycle138: '١٣ يوم خدمة + ٨ أيام راحة',
     planName: 'اسم الخطة',
-    savedPlans: 'الخطط اللي حفظتها',
-    selectPlan: 'اختار خطة محفوظة',
-    savePlan: 'احفظ الخطة',
-    deletePlan: 'احذف الخطة المختارة',
-    planNameRequired: 'اكتب اسم للخطة دي.',
-    planSaved: 'اتحفظت "{name}".',
-    planLoaded: 'اتحمّلت "{name}".',
-    planDeleted: 'اتحذفت "{name}".',
-    confirmDeletePlan: 'متأكد إنك عايز تحذف الخطة المحفوظة "{name}"؟',
-    plansStorageError: 'مش قادرين نوصل للخطط المحفوظة على المتصفح ده.',
-    invalidSavedPlans: 'بيانات الخطط المحفوظة فيها مشكلة. بياناتك الحالية زي ما هي.',
-    invalidPlanSettings: 'راجع تواريخ الخطة ونظامها وميعاد بداية الإجازة قبل ما تحفظها.',
-    daysOffStartTime: 'ميعاد بداية الإجازة',
-    daysOffStartTimeHint: 'اختار ميعاد بداية الإجازة بتوقيت مصر.',
-    serviceStart: 'تاريخ بداية خدمتك العسكرية',
+    savedPlans: 'الخطط المحفوظة',
+    selectPlan: 'اختر خطة محفوظة',
+    savePlan: 'حفظ الخطة',
+    deletePlan: 'حذف المحددة',
+    planNameRequired: 'أدخل اسمًا لهذه الخطة.',
+    planSaved: 'تم حفظ "{name}".',
+    planLoaded: 'تم تحميل "{name}".',
+    planDeleted: 'تم حذف "{name}".',
+    confirmDeletePlan: 'هل تريد حذف الخطة المحفوظة "{name}"؟',
+    plansStorageError: 'تعذر الوصول إلى الخطط المحفوظة في هذا المتصفح.',
+    invalidSavedPlans: 'بيانات الخطط المحفوظة غير صالحة. لم يتم تغيير البيانات الحالية.',
+    invalidPlanSettings: 'تحقق من تواريخ الخطة ونظامها ووقت بدء أيام الراحة قبل الحفظ.',
+    daysOffStartTime: 'وقت بدء أيام الراحة',
+    daysOffStartTimeHint: 'اختر وقت بدء أيام الراحة وفق توقيت مصر.',
+    serviceStart: 'تاريخ بدء الخدمة العسكرية',
     serviceStartHint: 'أول يوم في خدمتك العسكرية.',
-    serviceEnd: 'تاريخ نهاية خدمتك العسكرية',
-    serviceEndHint: 'اليوم ده بيتحسب آخر يوم في الخدمة.',
-    returnDate: 'أول يوم خدمة بعد آخر إجازة',
-    returnHint: 'اكتب أول يوم رجعت فيه للخدمة.',
+    serviceEnd: 'تاريخ انتهاء الخدمة العسكرية',
+    serviceEndHint: 'يُحتسب هذا اليوم آخر يوم في الخدمة.',
+    returnDate: 'أول يوم خدمة بعد آخر أيام الراحة',
+    returnHint: 'أدخل أول يوم عدت فيه إلى الخدمة.',
     themeLight: 'الوضع الفاتح',
-    themeDark: 'الوضع الغامق',
-    switchLight: 'حوّل للوضع الفاتح',
-    switchDark: 'حوّل للوضع الغامق',
+    themeDark: 'الوضع الداكن',
+    switchLight: 'التبديل إلى الوضع الفاتح',
+    switchDark: 'التبديل إلى الوضع الداكن',
     language: 'اللغة',
-    planner: 'مخطط الخدمة العسكرية والإجازات',
-    namedPlanner: 'خطة الخدمة والإجازات بتاعة {name}',
-    allDates: 'كمّل كل التواريخ الأول.',
-    invalidDate: 'اكتب تواريخ صحيحة في الخانات التلاتة.',
-    startBeforeEnd: 'تاريخ بداية الخدمة لازم يكون قبل تاريخ نهايتها.',
-    endInPast: 'تاريخ نهاية خدمتك فات. اختار تاريخ لسه جاي.',
-    anchorOutOfRange: 'تاريخ رجوعك للخدمة لازم يكون بين بداية الخدمة ونهايتها.',
-    serviceProgress: 'تقدّم خدمتك العسكرية',
-    completed: 'خلصت',
-    daysDone: 'أيام خلصت',
-    daysRemaining: 'أيام خدمة فاضلة',
-    notStarted: 'خدمتك العسكرية لسه مبدأتش.',
-    timeUntil: 'فاضل على نهاية خدمتك العسكرية: {date}',
-    daysLeft: 'يوم فاضل',
-    weeksLeft: 'أسبوع فاضل',
-    monthsLeft: 'شهر فاضل',
-    serviceDaysLeft: 'أيام خدمة فاضلة',
-    daysOffLeft: 'أيام إجازة فاضلة',
+    planner: 'مخطط الخدمة العسكرية وأيام الراحة',
+    namedPlanner: 'خطة الخدمة وأيام الراحة لـ {name}',
+    allDates: 'يرجى إدخال جميع التواريخ.',
+    invalidDate: 'أدخل تواريخ تقويمية صحيحة في جميع الحقول الثلاثة.',
+    startBeforeEnd: 'يجب أن يسبق تاريخ بدء الخدمة تاريخ انتهائها.',
+    endInPast: 'تاريخ انتهاء الخدمة في الماضي. اختر تاريخًا مستقبليًا.',
+    anchorOutOfRange: 'يجب أن يكون تاريخ العودة إلى الخدمة بين تاريخ بدء الخدمة وتاريخ انتهائها.',
+    serviceProgress: 'تقدّم الخدمة العسكرية',
+    completed: 'مكتمل',
+    daysDone: 'أيام مكتملة',
+    daysRemaining: 'أيام الخدمة المتبقية',
+    notStarted: 'لم تبدأ خدمتك العسكرية بعد.',
+    timeUntil: 'الوقت المتبقي حتى انتهاء الخدمة العسكرية: {date}',
+    daysLeft: 'يومًا متبقيًا',
+    weeksLeft: 'أسابيع متبقية',
+    monthsLeft: 'أشهر متبقية',
+    serviceDaysLeft: 'أيام الخدمة المتبقية',
+    daysOffLeft: 'أيام الراحة المتبقية',
     scheduleNote:
-      'الحساب من النهارده ({today}) لحد آخر يوم في الخدمة، واليومين محسوبين. برّه فبراير ٢٠٢٧، الإجازة بتمشي حسب النظام اللي اخترته، بدايةً من أول يوم خدمة بعد آخر إجازة. في فبراير ٢٠٢٧، النظام ٧ أيام خدمة وبعدهم ٧ أيام إجازة، بدايةً من ١ فبراير.',
+      'الحساب من اليوم ({today}) إلى تاريخ انتهاء الخدمة، مع احتساب اليومين. خارج فبراير ٢٠٢٧ تبدأ أيام الراحة يوم الثلاثاء. في فبراير ٢٠٢٧ يتكوّن النظام من ٧ أيام خدمة ثم ٧ أيام راحة، بدءًا من ١ فبراير.',
     credit: 'بدعم من Deiaa Mohamed',
-    offNow: 'إنت في إجازتك دلوقتي',
-    untilService: 'لحد ما خدمتك العسكرية تخلص',
-    nextDaysOff: 'إنت في الخدمة دلوقتي. فاضل {days} يوم على بداية الإجازة الجاية',
-    noMoreDaysOff: 'مفيش إجازات تانية قبل ما الخدمة تخلص.',
-    daysOffStart: 'لحد ما الإجازة تبدأ',
-    daysOff: 'أيام إجازة',
-    daysOffReminder: 'الإجازة هتبدأ بعد',
+    offNow: 'أنت الآن في أيام الراحة',
+    untilService: 'حتى انتهاء خدمتك العسكرية',
+    nextDaysOff: 'أنت في الخدمة العسكرية الآن. تبدأ أيام الراحة القادمة بعد {days} يومًا',
+    noMoreDaysOff: 'لا توجد أيام راحة أخرى قبل انتهاء الخدمة',
+    daysOffStart: 'حتى بدء أيام الراحة',
+    daysOff: 'أيام راحة',
+    daysOffReminder: 'تبدأ أيام الراحة خلال',
     moveDaysOffNotifier:
-      'اسحب الإشعار لليمين أو للشمال، وطلّعه لفوق أو نزّله لتحت. استخدم الأسهم الأفقية عشان تختار الناحية، والرأسية عشان تحرّكه.',
-    rightNow: 'حالتك دلوقتي',
-    serviceEndCountdown: 'العد التنازلي لحد {date}',
-    serviceBegan: 'الخدمة بدأت',
-    totalService: 'مدة الخدمة كلها',
-    cycleComparison: 'قارن الأنظمة',
+      'اسحب الإشعار إلى الحافة اليمنى أو اليسرى ولأعلى أو لأسفل. استخدم الأسهم الأفقية لاختيار الجانب والرأسية للتحريك.',
+    rightNow: 'حالتك الآن',
+    serviceEndCountdown: 'العدّ التنازلي حتى {date}',
+    serviceBegan: 'بدأت الخدمة',
+    totalService: 'إجمالي مدة الخدمة',
+    cycleComparison: 'مقارنة الأنظمة',
     cycleName: 'النظام',
     service: 'الخدمة',
     serviceDays: 'أيام الخدمة',
-    off: 'نسبة الإجازة',
-    daysOffSchedule: 'مواعيد الإجازات',
-    starts: 'بتبدأ',
-    ends: 'بتخلص',
-    noDaysOff: 'مفيش إجازات جاية قبل ما الخدمة تخلص.',
+    off: 'نسبة أيام الراحة',
+    highlighted: 'النظام الذي اخترته مميز.',
+    daysOffSchedule: 'جدول أيام الراحة',
+    starts: 'تبدأ',
+    ends: 'تنتهي',
+    noDaysOff: 'لا توجد أيام راحة قادمة قبل انتهاء الخدمة',
     calendar: 'التقويم',
-    today: 'النهارده',
-    serviceEndLegend: 'نهاية الخدمة',
-    serviceEndHere: 'خدمتك العسكرية بتخلص هنا',
-    completedDay: 'يوم خلص',
-    none: 'مفيش',
+    today: 'اليوم',
+    serviceEndLegend: 'انتهاء الخدمة',
+    serviceEndHere: 'هنا تنتهي الخدمة العسكرية',
+    completedDay: 'يوم مكتمل',
+    none: 'لا يوجد',
     hours: 'ساعة',
-    untilLabel: 'لحد {event}',
+    untilLabel: 'حتى {event}',
     days: 'يوم',
     minutes: 'دقيقة',
-    dismissNotification: 'اقفل رسالة التشجيع',
-    tlTitle: 'الطريق للإجازة الجاية',
-    tlFirstHalf: 'أول نص',
-    tlEnding: 'النهاية بدأت',
+    dismissNotification: 'إغلاق رسالة التشجيع',
+    tlTitle: 'المسار حتى أيام الراحة القادمة',
+    tlHint: 'تبدأ نقطة التحقق في التوهج عند حلول موعدها وتظل مضيئة حتى تضع علامة عليها.',
+    tlFirstHalf: 'النصف الأول',
+    tlEnding: 'النهاية',
     tlAnyStatus: 'علي اي وضع',
-    tlChecked: 'اتعلّمت',
-    tlOpens: 'بتبدأ {date}',
-    tlDaysOffBegin: 'الإجازة الجاية هتبدأ',
+    tlChecked: 'تم',
+    tlDue: 'حان موعدها',
+    tlOpens: 'تبدأ {date}',
+    tlDaysOffBegin: 'تبدأ أيام الراحة القادمة',
     dows: ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س']
   }
 };
@@ -377,7 +384,7 @@ const ENCOURAGEMENTS = [
     en: 'This is a phase; it will pass, and you’ll start living your life.'
   },
   {
-    ar: 'خدها فرصة تلاحظ النعم الصغيرة اللي ماكنتش واخد بالك منها.',
+    ar: 'اعتبر ده درس للتأمل في أبسط النعم اللي مكنتش شايفها في حياتك.',
     en: 'Take this as a lesson in appreciating the simplest blessings in life that you hadn’t noticed before.'
   },
   { ar: 'هانت يا دفعة.', en: 'Almost there, batchmate!' }
@@ -664,7 +671,7 @@ function writeCheckpointState(state) {
   } catch (e) {}
 }
 function checkpointStatusText(checked, due, date) {
-  return checked ? t('tlChecked') : due ? '' : t('tlOpens', { date });
+  return checked ? t('tlChecked') : due ? t('tlDue') : t('tlOpens', { date });
 }
 function syncCheckpointCard(card, checked) {
   const due = card.dataset.due === 'true';
@@ -699,7 +706,7 @@ function renderNextDaysOffTimeline(timeline) {
     anyStatus: 'tlAnyStatus'
   };
   const nodeHtml = (node, isEnd) =>
-    `<div class="tl-node tl-k-${node.kind}${node.date === today ? ' is-today' : ''}"${isEnd ? ` title="${t('tlDaysOffBegin')}"` : ''}><span class="tl-dow">${weekday(node.date)}</span><i class="tl-dot"></i><span class="tl-date">${shortDate(node.date)}</span></div>`;
+    `<div class="tl-node tl-k-${node.kind}${node.date === today ? ' is-today' : ''}"${isEnd ? ` title="${t('tlDaysOffBegin')}"` : ''}><i class="tl-dot"></i><span class="tl-when"><span class="tl-dow">${weekday(node.date)}</span><span class="tl-date">${shortDate(node.date)}</span></span></div>`;
   const segments = nodes
     .slice(0, -1)
     .map((node, i) => {
@@ -711,14 +718,15 @@ function renderNextDaysOffTimeline(timeline) {
       const above = i % 2 === 1;
       const card = `<div class="tl-card${node.kind === 'anyStatus' ? ' is-big' : ''}${checked ? ' is-done' : due ? ' is-due' : ''}" data-due="${due}" data-date="${shortDate(node.date)}"><label class="tl-check"><input type="checkbox" class="tl-input" data-key="${key}"${checked ? ' checked' : ''}><span class="tl-box" aria-hidden="true"></span><span class="tl-card-text"><b>${t(labelKey[node.kind])}</b><small>${span.toLocaleString(locale())} ${t('days')}</small><small class="tl-status">${checkpointStatusText(checked, due, shortDate(node.date))}</small></span></label></div>`;
       const bracket = `<div class="tl-bracket tl-on"></div>`;
+      const isLast = i === nodes.length - 2;
       const marker =
-        today > node.date && today < to
-          ? `<span class="tl-today" role="img" aria-label="${t('today')}" style="--f:${((today - node.date + D / 2) / (to - node.date)).toFixed(4)}"><img src="abrams-cutout.png" alt=""></span>`
+        today >= node.date && (today < to || (isLast && today === to))
+          ? `<span class="tl-today" style="--f:${Math.min(1, (today - node.date + D / 2) / (to - node.date)).toFixed(4)}"><img src="abrams-cutout.png" alt="${t('today')}" title="${t('today')}" draggable="false"></span>`
           : '';
       return `<li class="tl-seg" style="--days:${span}">${nodeHtml(node, false)}<div class="tl-zone tl-above">${above ? card + bracket : ''}</div><div class="tl-zone tl-below">${above ? '' : bracket + card}</div>${marker}</li>`;
     })
     .join('');
-  return `<section class="panel tl-panel"><h2>${t('tlTitle')}</h2><div class="tl-scroll"><div class="tl-track"><ol class="tl-rail">${segments}<li class="tl-end">${nodeHtml(nodes[nodes.length - 1], true)}</li></ol></div></div></section>`;
+  return `<section class="panel tl-panel"><h2>${t('tlTitle')}</h2><div class="tl-scroll"><div class="tl-track"><ol class="tl-rail">${segments}<li class="tl-end">${nodeHtml(nodes[nodes.length - 1], true)}</li></ol></div></div><p class="note">${t('tlHint')}</p></section>`;
 }
 function calc() {
   const current = new Date();
@@ -912,7 +920,7 @@ function calc() {
   ${renderNextDaysOffTimeline(nextTimeline)}
   <section class="panel"><h2>${t('cycleComparison')}</h2><div class="scroll" tabindex="0" role="region" aria-label="${t('cycleComparison')}"><table>
     <tr><th scope="col">${t('cycleName')}</th><th scope="col" class="num">${t('serviceDays')}</th><th scope="col" class="num">${t('daysOff')}</th><th scope="col" class="num">${t('off')}</th></tr>${cmp}</table></div>
-   </section>
+    <p class="note">${t('highlighted')}</p></section>
   <section class="panel"><h2>${t('daysOffSchedule')}</h2><div class="scroll" tabindex="0" role="region" aria-label="${t('daysOffSchedule')}"><table class="days-off-table">
    <tr><th scope="col">${t('starts')}</th><th scope="col">${t('ends')}</th><th scope="col" class="num">${t('daysOff')}</th></tr>${daysOffRows || `<tr><td colspan="3">${t('noDaysOff')}</td></tr>`}</table></div></section>
   <section class="panel"><h2>${t('calendar')}</h2>
