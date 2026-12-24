@@ -8,12 +8,28 @@
   let compactTimeline = false;
   let activeCheckpointKey = null;
 
-  function readCompactTimelinePreference() {
+  function isPhoneDevice() {
     try {
-      return localStorage.getItem(STORAGE_KEYS.compact) === 'true';
-    } catch (e) {
-      return false;
-    }
+      if (
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(max-width: 600px)').matches
+      ) {
+        return true;
+      }
+      if (typeof navigator !== 'undefined') {
+        if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+        if (/Android|iPhone|iPod|iPad|Windows Phone|Mobile/i.test(navigator.userAgent || '')) {
+          return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function readCompactTimelinePreference() {
+    // Compact view is automatic on phones (no toggle button).
+    return isPhoneDevice();
   }
 
   function writeCompactTimelinePreference(value) {
@@ -49,6 +65,13 @@
     return checked ? t('tlChecked') : due ? t('tlDue') : t('tlOpens', { date });
   }
 
+  function daysLeftText(targetDate, today) {
+    const diff = Math.round((targetDate - today) / D);
+    if (diff > 0) return t('tlDaysLeft', { days: diff.toLocaleString(locale()) });
+    if (diff === 0) return t('tlDayToday');
+    return t('tlDayPassed');
+  }
+
   function renderNextDaysOffTimeline(timeline, options = {}) {
     if (!timeline) return '';
     const { nodes } = timeline;
@@ -76,7 +99,7 @@
         const checked = state[key] === true;
         const due = today >= node.date;
         const above = i % 2 === 1;
-        const card = `<div class="tl-card${node.kind === 'anyStatus' ? ' is-big' : ''}${checked ? ' is-done' : due ? ' is-due' : ''}" data-due="${due}" data-date="${shortDate(node.date)}"><label class="tl-check"><input type="checkbox" class="tl-input" data-key="${key}"${checked ? ' checked' : ''}><span class="tl-box" aria-hidden="true"></span><span class="tl-card-text"><b>${t(labelKey[node.kind])}</b><small>${span.toLocaleString(locale())} ${t('days')}</small><small class="tl-status">${checkpointStatusText(checked, due, shortDate(node.date))}</small></span></label></div>`;
+        const card = `<div class="tl-card${node.kind === 'anyStatus' || node.kind === 'lightDays' ? ' is-big' : ''}${checked ? ' is-done' : due ? ' is-due' : ''}" data-due="${due}" data-date="${shortDate(node.date)}"><label class="tl-check"><input type="checkbox" class="tl-input" data-key="${key}"${checked ? ' checked' : ''}><span class="tl-box" aria-hidden="true"></span><span class="tl-card-text"><b>${t(labelKey[node.kind] || node.kind)}</b><small class="tl-remaining">${daysLeftText(node.date, today)}</small><small class="tl-status">${checkpointStatusText(checked, due, shortDate(node.date))}</small></span></label></div>`;
         const bracket = `<div class="tl-bracket tl-on"></div>`;
         const isLast = i === nodes.length - 2;
         const marker =
@@ -86,7 +109,7 @@
         return `<li class="tl-seg${activeKey === key ? ' is-active' : ''}" data-key="${key}" style="--days:${span}">${nodeHtml(node, false)}<div class="tl-zone tl-above">${above ? card + bracket : ''}</div><div class="tl-zone tl-below">${above ? '' : bracket + card}</div>${marker}</li>`;
       })
       .join('');
-    return `<section class="panel tl-panel${compact ? ' is-compact' : ''}" data-timeline><div class="tl-head"><h2>${t('tlTitle')}</h2><button type="button" class="tl-compact-toggle${compact ? ' is-active' : ''}" data-action="toggle-compact" aria-pressed="${compact}">${t('tlCompact')}</button></div><div class="tl-scroll"><div class="tl-track"><ol class="tl-rail">${segments}<li class="tl-end">${nodeHtml(nodes[nodes.length - 1], true)}</li></ol></div></div></section>`;
+    return `<section class="panel tl-panel${compact ? ' is-compact' : ''}" data-timeline><div class="tl-head"><h2>${t('tlTitle')}</h2></div><div class="tl-scroll"><div class="tl-track"><ol class="tl-rail">${segments}<li class="tl-end">${nodeHtml(nodes[nodes.length - 1], true)}</li></ol></div></div></section>`;
   }
 
   function syncCheckpointCard(card, checked) {
@@ -137,6 +160,7 @@
   }
 
   Planner.timeline = {
+    isPhoneDevice,
     readCompactTimelinePreference,
     writeCompactTimelinePreference,
     loadCompactPreference,

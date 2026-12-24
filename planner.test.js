@@ -176,7 +176,7 @@ test('date validation identifies missing, impossible, and inconsistent dates', (
   assert.equal(anchorError.fields.join(','), 'adate');
 });
 
-test('timeline rendering shows checkpoints, status text, compact mode, and active segment', () => {
+test('timeline rendering shows checkpoints, dynamic days left, compact mode, and active segment', () => {
   resetBetweenTests();
   const testToday = day(2026, 11, 11);
   const timeline = {
@@ -190,7 +190,7 @@ test('timeline rendering shows checkpoints, status text, compact mode, and activ
 
   const initial = renderNextDaysOffTimeline(timeline, { today: testToday });
   assert.match(initial, /<section class="panel tl-panel" data-timeline>/);
-  assert.match(initial, /data-action="toggle-compact" aria-pressed="false"/);
+  assert.ok(!initial.includes('data-action="toggle-compact"'));
   assert.ok(!initial.includes('tl-summary'));
   assert.ok(!initial.includes('tlHint'));
   assert.ok(
@@ -200,11 +200,16 @@ test('timeline rendering shows checkpoints, status text, compact mode, and activ
   );
   assert.ok(initial.includes('data-key="2026-11-10:ending"'));
   assert.ok(initial.includes('data-key="2026-11-13:anyStatus"'));
-  assert.ok(initial.includes('<div class="tl-card is-big" data-due="false"'));
+  assert.ok(initial.includes('<div class="tl-card is-big"'));
   assert.ok(initial.includes('tl-card is-due'));
   assert.ok(initial.includes(t('tlDue')));
-  assert.ok(initial.includes(t('tlOpens', { date: '13/11' })));
+  assert.ok(initial.includes(t('tlDaysLeft', { days: '2' }))); // 13 - 11
+  assert.ok(initial.includes(t('tlDayPassed'))); // 3 - 11 passed
   assert.ok(!initial.includes('is-active'));
+
+  // day passes -> countdown decreases
+  const nextDay = renderNextDaysOffTimeline(timeline, { today: day(2026, 11, 12) });
+  assert.ok(nextDay.includes(t('tlDaysLeft', { days: '1' })));
 
   writeCheckpointState({
     '2026-11-03:firstHalf': true,
@@ -226,17 +231,12 @@ test('timeline rendering shows checkpoints, status text, compact mode, and activ
   assert.ok(checked.includes('tl-card is-done'));
   assert.ok(checked.includes(t('tlChecked')));
 
-  writeCheckpointState({ '2026-11-10:ending': true });
   const compact = renderNextDaysOffTimeline(timeline, {
     today: testToday,
     compact: true
   });
   assert.match(compact, /<section class="panel tl-panel is-compact" data-timeline>/);
-  assert.ok(
-    compact.includes(
-      `class="tl-compact-toggle is-active" data-action="toggle-compact" aria-pressed="true"`
-    )
-  );
+  assert.ok(!compact.includes('toggle-compact'));
 });
 
 test('checkpoint state is persisted in localStorage safely', () => {
@@ -266,17 +266,13 @@ test('checkpoint state is persisted in localStorage safely', () => {
   );
 });
 
-test('compact timeline preference is read and written', () => {
+test('compact timeline preference is automatic on phones', () => {
   resetBetweenTests();
   assert.equal(readCompactTimelinePreference(), false);
-  writeCompactTimelinePreference(true);
-  assert.equal(
-    sandbox.localStorage.getItem('vac-planner-timeline-compact'),
-    'true'
-  );
-  assert.equal(readCompactTimelinePreference(), true);
-  writeCompactTimelinePreference(false);
-  assert.equal(readCompactTimelinePreference(), false);
+  setCompact(true);
+  assert.equal(renderNextDaysOffTimeline({ nodes: [{ date: day(2026, 11, 3), kind: 'firstHalf' }, { date: day(2026, 11, 17), kind: 'daysOffStart' }] }, { today: day(2026, 11, 11) }).includes('is-compact'), true);
+  setCompact(false);
+  assert.equal(renderNextDaysOffTimeline({ nodes: [{ date: day(2026, 11, 3), kind: 'firstHalf' }, { date: day(2026, 11, 17), kind: 'daysOffStart' }] }, { today: day(2026, 11, 11) }).includes('is-compact'), false);
 });
 
 test('calendar day info and details describe service, days off, countdowns, and notes', () => {
@@ -430,4 +426,51 @@ test('saved plans validate settings, parse safely, upsert by name, and delete by
   assert.deepEqual(plain(remaining), [{ id: 'plan-2', name: 'Leave plan', settings }]);
   assert.equal(second.plans.length, 2);
   assert.equal(removeSavedPlan(second.plans, 'missing').length, 2);
+});
+
+test('compact timeline starts automatically on phones', () => {
+  const store = new Map();
+  const mobileSandbox = {
+    localStorage: {
+      getItem: (key) => (store.has(key) ? store.get(key) : null),
+      setItem: (key, value) => {
+        store.set(key, String(value));
+      },
+      removeItem: (key) => {
+        store.delete(key);
+      }
+    }
+  };
+  vm.runInNewContext(
+    `globalThis.window = globalThis;
+window.matchMedia = () => ({ matches: true });
+${source}`,
+    mobileSandbox
+  );
+  const mobileTimeline = mobileSandbox.Planner.timeline;
+  const testToday = day(2026, 11, 11);
+  const timeline = {
+    nodes: [
+      { date: day(2026, 11, 3), kind: 'firstHalf' },
+      { date: day(2026, 11, 17), kind: 'daysOffStart' }
+    ]
+  };
+
+  assert.equal(mobileTimeline.isPhoneDevice(), true);
+  assert.equal(mobileTimeline.readCompactTimelinePreference(), true);
+  mobileTimeline.loadCompactPreference();
+  const autoCompact = mobileTimeline.renderNextDaysOffTimeline(timeline, {
+    today: testToday
+  });
+  assert.match(autoCompact, /<section class="panel tl-panel is-compact" data-timeline>/);
+  assert.ok(!autoCompact.includes('toggle-compact'));
+});
+
+test('Arabic timeline labels use the Egyptian wording', () => {
+  resetBetweenTests();
+  setLanguage('ar');
+  assert.equal(t('tlEnding'), 'ايام الدلع');
+  assert.equal(t('tlCompact'), 'عرض مختصر');
+  assert.equal(t('tlDaysLeft', { days: '3' }), 'فاضل 3 يوم');
+  setLanguage('en');
 });

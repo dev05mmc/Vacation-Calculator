@@ -21,7 +21,7 @@
       en: 'This is a phase; it will pass, and you’ll start living your life.'
     },
     {
-      ar: 'اعتبر ده درس للتأمل في أبسط النعم اللي مكنتش شايفها في حياتك.',
+      ar: 'خدها درس عشان تقدّر أبسط النعم اللي مكنتش واخد بالك منها في حياتك.',
       en: 'Take this as a lesson in appreciating the simplest blessings in life that you hadn’t noticed before.'
     },
     { ar: 'هانت يا دفعة.', en: 'Almost there, batchmate!' }

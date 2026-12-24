@@ -277,7 +277,7 @@
         $(labelId).textContent = label;
         $(detailsId).textContent =
           Planner.i18n.getLanguage() === 'ar'
-            ? `${dd.toLocaleString(locale())} يوم، ${(h % 24).toLocaleString(locale())} ساعة، ${mi.toLocaleString(locale())} دقيقة، ${se.toLocaleString(locale())} ثانية`
+            ? `${dd.toLocaleString(locale())} يوم و${(h % 24).toLocaleString(locale())} ساعة و${mi.toLocaleString(locale())} دقيقة و${se.toLocaleString(locale())} ثانية`
             : `${dd} days, ${h % 24} hours, ${mi} minutes, ${se} seconds`;
         if (onTick) onTick(ms);
       };
@@ -346,11 +346,6 @@
     out.addEventListener('click', (event) => {
       const target = event.target;
       if (!target || typeof target.closest !== 'function') return;
-      const compactButton = target.closest('[data-action="toggle-compact"]');
-      if (compactButton) {
-        Planner.timeline.toggleCompact(compactButton.closest('.tl-panel'), compactButton);
-        return;
-      }
       const card = target.closest('.tl-card');
       if (card) {
         Planner.timeline.selectSegment(card.closest('.tl-seg'));
