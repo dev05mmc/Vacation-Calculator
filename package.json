@@ -1,0 +1,13 @@
+{
+  "name": "vacation-calculator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Military service and days off planner for Egyptian army service cycles.",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "jsdom": "^29.0.0"
+  }
+}
