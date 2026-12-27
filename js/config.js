@@ -9,7 +9,6 @@
     theme: 'vac-planner-theme',
     language: 'vac-planner-language',
     plans: 'vac-planner-saved-plans',
-    compact: 'vac-planner-timeline-compact',
     checkpoints: 'vac-planner-checkpoints',
     dayNotes: 'vac-planner-day-notes'
   };

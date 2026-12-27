@@ -383,7 +383,7 @@
     } catch (e) {}
 
     today = dateInTimeZone(new Date());
-    Planner.timeline.loadCompactPreference();
+    Planner.timeline.syncCompactMode();
     if (!$('adate').value) $('adate').value = iso(today);
     if (!$('pat').value) $('pat').selectedIndex = 0;
 

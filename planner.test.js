@@ -52,9 +52,7 @@ const {
   renderCalendarDayDetails
 } = Planner.calendar;
 const {
-  setCompact,
-  readCompactTimelinePreference,
-  writeCompactTimelinePreference,
+  syncCompactMode,
   readCheckpointState,
   writeCheckpointState,
   checkpointStatusText,
@@ -73,7 +71,7 @@ const daysOff = schedule(14, 7, anchor);
 const resetBetweenTests = () => {
   sandbox.localStorage.clear();
   setLanguage('en');
-  setCompact(false);
+  syncCompactMode();
 };
 
 test('the first service day anchors days off and the timeline dates', () => {
@@ -266,13 +264,19 @@ test('checkpoint state is persisted in localStorage safely', () => {
   );
 });
 
-test('compact timeline preference is automatic on phones', () => {
+test('compact timeline renders in compact mode only when requested on desktop', () => {
   resetBetweenTests();
-  assert.equal(readCompactTimelinePreference(), false);
-  setCompact(true);
-  assert.equal(renderNextDaysOffTimeline({ nodes: [{ date: day(2026, 11, 3), kind: 'firstHalf' }, { date: day(2026, 11, 17), kind: 'daysOffStart' }] }, { today: day(2026, 11, 11) }).includes('is-compact'), true);
-  setCompact(false);
-  assert.equal(renderNextDaysOffTimeline({ nodes: [{ date: day(2026, 11, 3), kind: 'firstHalf' }, { date: day(2026, 11, 17), kind: 'daysOffStart' }] }, { today: day(2026, 11, 11) }).includes('is-compact'), false);
+  const timeline = {
+    nodes: [
+      { date: day(2026, 11, 3), kind: 'firstHalf' },
+      { date: day(2026, 11, 17), kind: 'daysOffStart' }
+    ]
+  };
+  const today = day(2026, 11, 11);
+  assert.ok(!renderNextDaysOffTimeline(timeline, { today }).includes('is-compact'));
+  assert.ok(
+    renderNextDaysOffTimeline(timeline, { today, compact: true }).includes('tl-panel is-compact')
+  );
 });
 
 test('calendar day info and details describe service, days off, countdowns, and notes', () => {
@@ -457,20 +461,19 @@ ${source}`,
   };
 
   assert.equal(mobileTimeline.isPhoneDevice(), true);
-  assert.equal(mobileTimeline.readCompactTimelinePreference(), true);
-  mobileTimeline.loadCompactPreference();
+  mobileTimeline.syncCompactMode();
   const autoCompact = mobileTimeline.renderNextDaysOffTimeline(timeline, {
     today: testToday
   });
   assert.match(autoCompact, /<section class="panel tl-panel is-compact" data-timeline>/);
   assert.ok(!autoCompact.includes('toggle-compact'));
+  assert.equal(store.size, 0);
 });
 
 test('Arabic timeline labels use the Egyptian wording', () => {
   resetBetweenTests();
   setLanguage('ar');
   assert.equal(t('tlEnding'), 'ايام الدلع');
-  assert.equal(t('tlCompact'), 'عرض مختصر');
   assert.equal(t('tlDaysLeft', { days: '3' }), 'فاضل 3 يوم');
   setLanguage('en');
 });
